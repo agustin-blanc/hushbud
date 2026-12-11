@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key>
-    <string>AirMeet</string>
+    <string>Hushbud</string>
     <key>CFBundleIdentifier</key>
-    <string>com.local.airmeet</string>
+    <string>io.github.agustin-blanc.hushbud</string>
     <key>CFBundleName</key>
-    <string>AirMeet</string>
+    <string>Hushbud</string>
     <key>CFBundleDisplayName</key>
-    <string>AirMeet</string>
+    <string>Hushbud</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -21,8 +21,8 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSMicrophoneUsageDescription</key>
-    <string>AirMeet opens the microphone during calls only to receive the AirPods mute gesture. It never records or stores audio.</string>
+    <string>Hushbud opens the microphone during calls only to receive the AirPods mute gesture. It never records or stores audio.</string>
     <key>NSAppleEventsUsageDescription</key>
-    <string>AirMeet controls your browser and System Events to mute or unmute Google Meet with Cmd+D.</string>
+    <string>Hushbud controls your browser and System Events to mute or unmute Google Meet with Cmd+D.</string>
 </dict>
 </plist>

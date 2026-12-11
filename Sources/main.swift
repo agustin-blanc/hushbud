@@ -1,8 +1,8 @@
-// AirMeet — mute/unmute Google Meet in the browser by pressing your AirPods stem
+// Hushbud — mute/unmute Google Meet in the browser by pressing your AirPods stem
 // (or the Digital Crown on AirPods Max). Requires macOS 14+.
 //
 // How it works:
-//  1. While another app is using the microphone (e.g. a Meet call), AirMeet opens
+//  1. While another app is using the microphone (e.g. a Meet call), Hushbud opens
 //     the mic too (an AVAudioEngine tap that discards every sample) so macOS
 //     delivers the AirPods mute gesture to it (AVAudioApplication, macOS 14+).
 //  2. On each press, AppleScript finds the Meet tab in a supported browser,
@@ -21,7 +21,7 @@ import CoreAudio
 
 setvbuf(stdout, nil, _IOLBF, 0)
 
-let appBundleID = "com.local.airmeet"
+let appBundleID = "io.github.agustin-blanc.hushbud"
 let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
 let alwaysOn = CommandLine.arguments.contains("--always-on")
 let myPID = ProcessInfo.processInfo.processIdentifier
@@ -46,16 +46,16 @@ func family(of browser: String) -> BrowserFamily {
     supportedBrowsers.first { $0.bundleID == browser }?.family ?? .chromium
 }
 
-// MARK: - Logging (stdout + ~/Library/Logs/AirMeet.log, rotated at 1 MB)
+// MARK: - Logging (stdout + ~/Library/Logs/Hushbud.log, rotated at 1 MB)
 
 let logURL = FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent("Library/Logs/AirMeet.log")
+    .appendingPathComponent("Library/Logs/Hushbud.log")
 let rotatedLogURL = logURL.appendingPathExtension("1")
 let maxLogBytes: UInt64 = 1_000_000
 let timestampFormatter = ISO8601DateFormatter()
 var linesSinceRotationCheck = 0
 
-/// Keeps one previous log (AirMeet.log.1) so the log never grows without limit.
+/// Keeps one previous log (Hushbud.log.1) so the log never grows without limit.
 func rotateLogIfNeeded() {
     let fm = FileManager.default
     guard let size = (try? fm.attributesOfItem(atPath: logURL.path))?[.size] as? UInt64,
@@ -87,7 +87,7 @@ func log(_ message: String) {
 
 if let other = NSRunningApplication.runningApplications(withBundleIdentifier: appBundleID)
     .first(where: { $0.processIdentifier != myPID }) {
-    log("AirMeet is already running (pid \(other.processIdentifier)). Exiting.")
+    log("Hushbud is already running (pid \(other.processIdentifier)). Exiting.")
     exit(0)
 }
 
@@ -165,9 +165,9 @@ func runAppleScript(_ script: NSAppleScript, quiet: Bool = false) -> String? {
         let message = error[NSAppleScript.errorMessage] as? String ?? "\(error)"
         var hint = ""
         if number == -1743 {
-            hint = " → Missing Automation permission (System Settings > Privacy & Security > Automation > AirMeet)."
+            hint = " → Missing Automation permission (System Settings > Privacy & Security > Automation > Hushbud)."
         } else if number == 1002 || message.contains("1002") {
-            hint = " → Missing Accessibility permission (System Settings > Privacy & Security > Accessibility > AirMeet)."
+            hint = " → Missing Accessibility permission (System Settings > Privacy & Security > Accessibility > Hushbud)."
         }
         log("AppleScript error \(number): \(message)\(hint)")
         return nil
@@ -232,7 +232,7 @@ func checkAccessibility() {
     if AXIsProcessTrustedWithOptions([promptKey: true] as CFDictionary) {
         log("Accessibility: granted.")
     } else {
-        log("Accessibility: MISSING. Enable AirMeet in System Settings > Privacy & Security > Accessibility (needed to send Cmd+D).")
+        log("Accessibility: MISSING. Enable Hushbud in System Settings > Privacy & Security > Accessibility (needed to send Cmd+D).")
     }
 }
 
@@ -249,7 +249,7 @@ func withMicrophoneAccess(_ then: @escaping () -> Void) {
             }
         }
     default:
-        log("Microphone: denied. Enable AirMeet in System Settings > Privacy & Security > Microphone. Exiting.")
+        log("Microphone: denied. Enable Hushbud in System Settings > Privacy & Security > Microphone. Exiting.")
         exit(1)
     }
 }
@@ -394,7 +394,7 @@ rotateLogIfNeeded()
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)   // No Dock icon (LSUIElement covers the bundle case too).
 
-log("AirMeet \(appVersion) starting — \(ProcessInfo.processInfo.operatingSystemVersionString)\(alwaysOn ? " [--always-on]" : "")")
+log("Hushbud \(appVersion) starting — \(ProcessInfo.processInfo.operatingSystemVersionString)\(alwaysOn ? " [--always-on]" : "")")
 checkAccessibility()
 
 withMicrophoneAccess {

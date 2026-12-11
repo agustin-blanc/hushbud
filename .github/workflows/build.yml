@@ -22,4 +22,4 @@ jobs:
         run: bash build.sh
 
       - name: Verify signature
-        run: codesign --verify --verbose build/AirMeet.app
+        run: codesign --verify --verbose build/Hushbud.app

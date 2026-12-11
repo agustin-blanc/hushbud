@@ -3,9 +3,9 @@
 # Usage: bash autostart.sh on|off
 set -euo pipefail
 
-LABEL=com.local.airmeet
+LABEL=io.github.agustin-blanc.hushbud
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-BIN="$HOME/Applications/AirMeet.app/Contents/MacOS/AirMeet"
+BIN="$HOME/Applications/Hushbud.app/Contents/MacOS/Hushbud"
 DOMAIN="gui/$(id -u)"
 
 case "${1:-}" in
@@ -31,7 +31,7 @@ case "${1:-}" in
 </plist>
 EOF
     launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
-    pkill -x AirMeet 2>/dev/null && sleep 0.5 || true
+    pkill -x Hushbud 2>/dev/null && sleep 0.5 || true
     launchctl bootstrap "$DOMAIN" "$PLIST"
     echo "Launch at login: ON ($PLIST)"
     ;;
