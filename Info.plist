@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>AirMeet</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.local.airmeet</string>
+    <key>CFBundleName</key>
+    <string>AirMeet</string>
+    <key>CFBundleDisplayName</key>
+    <string>AirMeet</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>AirMeet abre el micrófono solo para recibir el gesto del tallo de los AirPods. No graba ni guarda audio.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>AirMeet controla Google Chrome y System Events para silenciar o activar el micrófono de Google Meet con Cmd+D.</string>
+</dict>
+</plist>
