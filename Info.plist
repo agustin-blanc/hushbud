@@ -21,8 +21,8 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSMicrophoneUsageDescription</key>
-    <string>AirMeet abre el micrófono solo para recibir el gesto del tallo de los AirPods. No graba ni guarda audio.</string>
+    <string>AirMeet opens the microphone during calls only to receive the AirPods mute gesture. It never records or stores audio.</string>
     <key>NSAppleEventsUsageDescription</key>
-    <string>AirMeet controla Google Chrome y System Events para silenciar o activar el micrófono de Google Meet con Cmd+D.</string>
+    <string>AirMeet controls your browser and System Events to mute or unmute Google Meet with Cmd+D.</string>
 </dict>
 </plist>

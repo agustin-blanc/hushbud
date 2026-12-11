@@ -1,234 +1,391 @@
-// AirMeet — silencia/activa Google Meet (en Chrome) pulsando el tallo de los AirPods
-// (o la Digital Crown de los AirPods Max).
-// Requiere macOS 14+. Compilar con: bash build.sh
+// AirMeet — mute/unmute Google Meet in the browser by pressing your AirPods stem
+// (or the Digital Crown on AirPods Max). Requires macOS 14+.
 //
-// Cómo funciona:
-//  1. Abre el micrófono con AVAudioEngine (descarta el audio) para que macOS
-//     le envíe el gesto de mute de los AirPods (AVAudioApplication, macOS 14+).
-//  2. En cada pulsación, con AppleScript busca la pestaña de Meet en Chrome,
-//     la trae al frente y envía Cmd+D (atajo de Meet), así el botón de Meet
-//     queda sincronizado.
-//  3. Devuelve el foco a la app que tenías delante.
+// How it works:
+//  1. While another app is using the microphone (e.g. a Meet call), AirMeet opens
+//     the mic too (an AVAudioEngine tap that discards every sample) so macOS
+//     delivers the AirPods mute gesture to it (AVAudioApplication, macOS 14+).
+//  2. On each press, AppleScript finds the Meet tab in a supported browser,
+//     brings it to the front and sends Cmd+D (Meet's mic shortcut), so Meet's
+//     own mute button stays in sync.
+//  3. Focus goes back to the app you were using.
+//
+// Outside calls the mic stays closed: no permanent orange mic indicator and no
+// Bluetooth "headset mode" audio downgrade. Pass --always-on to keep it open.
 
 import AppKit
 import ApplicationServices
 import AVFAudio
 import AVFoundation
+import CoreAudio
 
 setvbuf(stdout, nil, _IOLBF, 0)
 
-let bundleID = "com.local.airmeet"
-let chromeID = "com.google.Chrome"
-let engineFirst = CommandLine.arguments.contains("--engine-first")
+let appBundleID = "com.local.airmeet"
+let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+let alwaysOn = CommandLine.arguments.contains("--always-on")
+let myPID = ProcessInfo.processInfo.processIdentifier
 
-// MARK: - Log (consola + ~/Library/Logs/AirMeet.log)
+/// Chromium-based browsers that share Chrome's AppleScript dictionary, in priority order.
+let supportedBrowsers = [
+    "com.google.Chrome",
+    "com.google.Chrome.beta",
+    "com.google.Chrome.dev",
+    "com.google.Chrome.canary",
+    "com.microsoft.edgemac",
+    "com.brave.Browser",
+    "org.chromium.Chromium",
+]
+
+// MARK: - Logging (stdout + ~/Library/Logs/AirMeet.log, rotated at 1 MB)
 
 let logURL = FileManager.default.homeDirectoryForCurrentUser
     .appendingPathComponent("Library/Logs/AirMeet.log")
-let stamp = ISO8601DateFormatter()
+let rotatedLogURL = logURL.appendingPathExtension("1")
+let maxLogBytes: UInt64 = 1_000_000
+let timestampFormatter = ISO8601DateFormatter()
+var linesSinceRotationCheck = 0
 
-/// Llamar siempre desde el hilo principal.
-func log(_ msg: String) {
-    let line = "\(stamp.string(from: Date())) \(msg)\n"
+/// Keeps one previous log (AirMeet.log.1) so the log never grows without limit.
+func rotateLogIfNeeded() {
+    let fm = FileManager.default
+    guard let size = (try? fm.attributesOfItem(atPath: logURL.path))?[.size] as? UInt64,
+          size > maxLogBytes else { return }
+    try? fm.removeItem(at: rotatedLogURL)
+    try? fm.moveItem(at: logURL, to: rotatedLogURL)
+}
+
+/// Always call from the main thread.
+func log(_ message: String) {
+    let line = "\(timestampFormatter.string(from: Date())) \(message)\n"
     print(line, terminator: "")
+    linesSinceRotationCheck += 1
+    if linesSinceRotationCheck >= 200 {
+        linesSinceRotationCheck = 0
+        rotateLogIfNeeded()
+    }
     guard let data = line.data(using: .utf8) else { return }
-    if let h = try? FileHandle(forWritingTo: logURL) {
-        h.seekToEndOfFile()
-        h.write(data)
-        try? h.close()
+    if let handle = try? FileHandle(forWritingTo: logURL) {
+        handle.seekToEndOfFile()
+        handle.write(data)
+        try? handle.close()
     } else {
         try? data.write(to: logURL)
     }
 }
 
-// MARK: - Una sola instancia
+// MARK: - Single instance
 
-let myPID = ProcessInfo.processInfo.processIdentifier
-if let other = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+if let other = NSRunningApplication.runningApplications(withBundleIdentifier: appBundleID)
     .first(where: { $0.processIdentifier != myPID }) {
-    log("Ya hay un AirMeet corriendo (pid \(other.processIdentifier)). Salgo.")
+    log("AirMeet is already running (pid \(other.processIdentifier)). Exiting.")
     exit(0)
 }
 
 // MARK: - AppleScript
 
-let meetSource = """
-if application id "com.google.Chrome" is not running then return "chrome-cerrado"
-tell application id "com.google.Chrome"
-    repeat with w in windows
-        set i to 0
-        repeat with t in tabs of w
-            set i to i + 1
-            set u to URL of t
-            if (u contains "meet.google.com/") and (u does not contain "meet.google.com/landing") then
-                set active tab index of w to i
-                set index of w to 1
-                activate
-                delay 0.2
-                tell application "System Events" to keystroke "d" using command down
-                delay 0.1
-                return "ok"
-            end if
-        end repeat
-    end repeat
-end tell
-return "sin-pestana-meet"
-"""
+enum MeetAction { case toggle, check }
 
-let meetScript: NSAppleScript? = {
-    guard let s = NSAppleScript(source: meetSource) else { return nil }
-    var err: NSDictionary?
-    if !s.compileAndReturnError(&err) {
-        // Puede fallar si Chrome no está instalado; se reintenta al ejecutar.
-        if let err { print("Aviso compilando AppleScript: \(err)") }
+/// Builds the script at runtime for a browser that is running (and therefore
+/// installed), so compiling never asks for a missing application.
+func meetScriptSource(browser: String, action: MeetAction) -> String {
+    let onMatch: String
+    switch action {
+    case .toggle:
+        onMatch = """
+                    set active tab index of w to i
+                    set index of w to 1
+                    activate
+                    delay 0.2
+                    tell application "System Events" to keystroke "d" using command down
+                    delay 0.1
+                    return "ok"
+        """
+    case .check:
+        onMatch = "            return \"ok\""
     }
-    return s
-}()
+    return """
+    tell application id "\(browser)"
+        repeat with w in windows
+            set i to 0
+            repeat with t in tabs of w
+                set i to i + 1
+                set u to URL of t
+                if (u contains "meet.google.com/") and (u does not contain "meet.google.com/landing") then
+    \(onMatch)
+                end if
+            end repeat
+        end repeat
+    end tell
+    return "no-meet-tab"
+    """
+}
 
+var scriptCache: [String: NSAppleScript] = [:]
+
+func meetScript(browser: String, action: MeetAction) -> NSAppleScript? {
+    let key = "\(browser)|\(action)"
+    if let cached = scriptCache[key] { return cached }
+    guard let script = NSAppleScript(source: meetScriptSource(browser: browser, action: action)) else { return nil }
+    scriptCache[key] = script
+    return script
+}
+
+/// Runs a script and returns its string result, or nil on error (logged).
 @discardableResult
-func runAppleScript(_ script: NSAppleScript) -> String? {
-    var err: NSDictionary?
-    let result = script.executeAndReturnError(&err)
-    if let err {
-        let num = err[NSAppleScript.errorNumber] as? Int ?? 0
-        let msg = err[NSAppleScript.errorMessage] as? String ?? "\(err)"
+func runAppleScript(_ script: NSAppleScript, quiet: Bool = false) -> String? {
+    var error: NSDictionary?
+    let result = script.executeAndReturnError(&error)
+    if let error {
+        guard !quiet else { return nil }
+        let number = error[NSAppleScript.errorNumber] as? Int ?? 0
+        let message = error[NSAppleScript.errorMessage] as? String ?? "\(error)"
         var hint = ""
-        if num == -1743 { hint = " → Falta permiso de Automatización (Ajustes > Privacidad y seguridad > Automatización > AirMeet)." }
-        if num == 1002 || msg.contains("1002") { hint = " → Falta permiso de Accesibilidad (Ajustes > Privacidad y seguridad > Accesibilidad > AirMeet)." }
-        log("Error AppleScript \(num): \(msg)\(hint)")
+        if number == -1743 {
+            hint = " → Missing Automation permission (System Settings > Privacy & Security > Automation > AirMeet)."
+        } else if number == 1002 || message.contains("1002") {
+            hint = " → Missing Accessibility permission (System Settings > Privacy & Security > Accessibility > AirMeet)."
+        }
+        log("AppleScript error \(number): \(message)\(hint)")
         return nil
     }
     return result.stringValue
 }
 
-/// Vuelve a poner delante la app que estaba antes. Se hace vía System Events
-/// porque en macOS 14 una app en segundo plano no puede activar a otra directamente.
-func restoreFocus(_ app: NSRunningApplication?) {
-    guard let app, let id = app.bundleIdentifier, id != chromeID,
-          !id.contains("\"") else { return }
-    let src = "tell application \"System Events\" to set frontmost of (first process whose bundle identifier is \"\(id)\") to true"
-    if let s = NSAppleScript(source: src) { runAppleScript(s) }
+/// Running supported browsers, with the frontmost one first.
+func runningBrowsers() -> [String] {
+    let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+    var browsers = supportedBrowsers.filter(running.contains)
+    if let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
+       let index = browsers.firstIndex(of: front) {
+        browsers.remove(at: index)
+        browsers.insert(front, at: 0)
+    }
+    return browsers
 }
 
-var busy = false
+/// Brings the previous app back to the front. Done through System Events because
+/// on macOS 14 a background app cannot reliably activate another app directly.
+func restoreFocus(to app: NSRunningApplication?) {
+    guard let app, let bundleID = app.bundleIdentifier, !bundleID.contains("\"") else { return }
+    let source = "tell application \"System Events\" to set frontmost of (first process whose bundle identifier is \"\(bundleID)\") to true"
+    if let script = NSAppleScript(source: source) { runAppleScript(script) }
+}
+
+var isToggling = false
+var lastPressDate: Date?
 
 func toggleMeet() {
-    guard !busy else { log("Pulsación ignorada (todavía procesando la anterior)."); return }
-    guard let meetScript else { log("No se pudo crear el AppleScript."); return }
-    busy = true
-    defer { busy = false }
+    guard !isToggling else { log("Press ignored (still handling the previous one)."); return }
+    isToggling = true
+    defer { isToggling = false }
 
     let previous = NSWorkspace.shared.frontmostApplication
-    let result = runAppleScript(meetScript)
-    switch result {
-    case "ok":
-        log("Cmd+D enviado a Meet.")
-        restoreFocus(previous)
-    case "chrome-cerrado":
-        log("Chrome no está abierto.")
-    case "sin-pestana-meet":
-        log("No encontré ninguna pestaña de meet.google.com en Chrome.")
-    default:
-        break
+    let browsers = runningBrowsers()
+    guard !browsers.isEmpty else { log("No supported browser is running."); return }
+
+    for browser in browsers {
+        guard let script = meetScript(browser: browser, action: .toggle) else { continue }
+        if runAppleScript(script) == "ok" {
+            log("Sent Cmd+D to Google Meet in \(browser).")
+            if previous?.bundleIdentifier != browser { restoreFocus(to: previous) }
+            return
+        }
+    }
+    log("No Google Meet tab found in: \(browsers.joined(separator: ", ")).")
+}
+
+func meetTabIsOpen() -> Bool {
+    runningBrowsers().contains { browser in
+        guard let script = meetScript(browser: browser, action: .check) else { return false }
+        return runAppleScript(script, quiet: true) == "ok"
     }
 }
 
-// MARK: - Permisos
+// MARK: - Permissions
 
 func checkAccessibility() {
-    let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-    if AXIsProcessTrustedWithOptions([key: true] as CFDictionary) {
-        log("Accesibilidad: OK.")
+    let promptKey = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+    if AXIsProcessTrustedWithOptions([promptKey: true] as CFDictionary) {
+        log("Accessibility: granted.")
     } else {
-        log("Accesibilidad: FALTA. Activá AirMeet en Ajustes > Privacidad y seguridad > Accesibilidad (sin esto no se puede enviar Cmd+D).")
+        log("Accessibility: MISSING. Enable AirMeet in System Settings > Privacy & Security > Accessibility (needed to send Cmd+D).")
     }
 }
 
-func withMicAccess(_ then: @escaping () -> Void) {
+func withMicrophoneAccess(_ then: @escaping () -> Void) {
     switch AVCaptureDevice.authorizationStatus(for: .audio) {
     case .authorized:
-        log("Micrófono: OK.")
+        log("Microphone: granted.")
         then()
     case .notDetermined:
         AVCaptureDevice.requestAccess(for: .audio) { granted in
             DispatchQueue.main.async {
-                if granted { log("Micrófono: concedido."); then() }
-                else { log("Micrófono: denegado. Salgo."); exit(1) }
+                if granted { log("Microphone: granted."); then() }
+                else { log("Microphone: denied. Exiting."); exit(1) }
             }
         }
     default:
-        log("Micrófono: denegado. Activalo en Ajustes > Privacidad y seguridad > Micrófono > AirMeet. Salgo.")
+        log("Microphone: denied. Enable AirMeet in System Settings > Privacy & Security > Microphone. Exiting.")
         exit(1)
     }
 }
 
-// MARK: - Micrófono + gesto de los AirPods
+// MARK: - Microphone
 
 let engine = AVAudioEngine()
-var tapInstalled = false
+var micIsOpen = false
 
-func startEngine() {
+func openMic() {
+    guard !micIsOpen else { return }
     let input = engine.inputNode
-    if tapInstalled {
-        input.removeTap(onBus: 0)
-        tapInstalled = false
-    }
-    let fmt = input.inputFormat(forBus: 0)
-    guard fmt.sampleRate > 0, fmt.channelCount > 0 else {
-        log("No hay micrófono disponible. Espero a que cambie la configuración de audio.")
+    let format = input.inputFormat(forBus: 0)
+    guard format.sampleRate > 0, format.channelCount > 0 else {
+        log("No input device available.")
         return
     }
-    // Tap que descarta los datos: solo hace falta que el micro esté abierto.
+    // The tap discards every buffer: the mic only needs to be open.
     input.installTap(onBus: 0, bufferSize: 1024, format: nil) { _, _ in }
-    tapInstalled = true
     do {
         try engine.start()
-        log("Micrófono abierto (\(Int(fmt.sampleRate)) Hz, \(fmt.channelCount) canal/es).")
+        micIsOpen = true
+        log("Mic opened (\(Int(format.sampleRate)) Hz, \(format.channelCount) ch).")
     } catch {
-        log("Error abriendo el micrófono: \(error)")
+        input.removeTap(onBus: 0)
+        log("Could not open the mic: \(error)")
     }
 }
 
-func registerMuteHandler() {
+func closeMic() {
+    guard micIsOpen else { return }
+    engine.stop()
+    engine.inputNode.removeTap(onBus: 0)
+    micIsOpen = false
+    log("Mic closed.")
+}
+
+// Connecting or disconnecting AirPods changes the input device: reopen the mic.
+NotificationCenter.default.addObserver(
+    forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+) { _ in
+    guard micIsOpen else { return }
+    log("Audio configuration changed. Reopening the mic.")
+    closeMic()
+    openMic()
+}
+
+// MARK: - Call detection (Core Audio process objects, macOS 14.2+)
+
+func readAudioProperty<T>(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, fallback: T) -> T {
+    var address = AudioObjectPropertyAddress(
+        mSelector: selector,
+        mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain)
+    var value = fallback
+    var size = UInt32(MemoryLayout<T>.size)
+    let status = AudioObjectGetPropertyData(object, &address, 0, nil, &size, &value)
+    return status == noErr ? value : fallback
+}
+
+/// Whether another process is capturing audio input right now.
+/// Returns nil when the system cannot tell (macOS earlier than 14.2).
+func otherProcessIsCapturingInput() -> Bool? {
+    guard #available(macOS 14.2, *) else { return nil }
+    let system = AudioObjectID(kAudioObjectSystemObject)
+    var address = AudioObjectPropertyAddress(
+        mSelector: kAudioHardwarePropertyProcessObjectList,
+        mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain)
+    var size: UInt32 = 0
+    guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else { return nil }
+    var processes = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+    guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &processes) == noErr else { return nil }
+
+    return processes.contains { process in
+        let pid: pid_t = readAudioProperty(process, kAudioProcessPropertyPID, fallback: -1)
+        guard pid != myPID else { return false }
+        let capturing: UInt32 = readAudioProperty(process, kAudioProcessPropertyIsRunningInput, fallback: 0)
+        return capturing != 0
+    }
+}
+
+let pollInterval: TimeInterval = 2
+let closeAfterIdleSeconds: TimeInterval = 6
+let meetTabCheckInterval: TimeInterval = 10
+var idleSince: Date?
+var lastMeetTabCheck = Date.distantPast
+var lastMeetTabResult = false
+
+/// Keeps the mic open while a call is going on. After a stem press the mic also
+/// stays open while a Meet tab exists, in case the browser releases the mic
+/// while muted (otherwise the next press could not unmute).
+func updateMicState() {
+    guard let callDetected = otherProcessIsCapturingInput() else { return }
+    var wanted = callDetected
+    if !wanted, lastPressDate != nil {
+        if Date().timeIntervalSince(lastMeetTabCheck) >= meetTabCheckInterval {
+            lastMeetTabCheck = Date()
+            lastMeetTabResult = meetTabIsOpen()
+            if !lastMeetTabResult { lastPressDate = nil }
+        }
+        wanted = lastMeetTabResult
+    }
+
+    if wanted {
+        idleSince = nil
+        if !micIsOpen { log("Call detected."); openMic() }
+    } else if micIsOpen {
+        let since = idleSince ?? Date()
+        idleSince = since
+        if Date().timeIntervalSince(since) >= closeAfterIdleSeconds {
+            log("No call detected.")
+            closeMic()
+            idleSince = nil
+        }
+    }
+}
+
+// MARK: - AirPods gesture
+
+func registerMuteGestureHandler() {
     do {
         try AVAudioApplication.shared.setInputMuteStateChangeHandler { muted in
             DispatchQueue.main.async {
-                log("Pulsación del tallo (estado del sistema: \(muted ? "mute" : "unmute")).")
+                log("AirPods press (system state: \(muted ? "muted" : "unmuted")).")
+                lastPressDate = Date()
                 toggleMeet()
             }
             return true
         }
-        log("Handler del gesto registrado.")
+        log("Mute gesture handler registered.")
     } catch {
-        log("Error registrando el handler del gesto: \(error). Salgo.")
+        log("Could not register the mute gesture handler: \(error). Exiting.")
         exit(1)
     }
 }
 
-// Si conectás/desconectás los AirPods cambia el dispositivo de entrada: reabrir el micro.
-NotificationCenter.default.addObserver(
-    forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
-) { _ in
-    log("Cambió la configuración de audio. Reabro el micrófono.")
-    engine.stop()
-    startEngine()
-}
+// MARK: - Startup
 
-// MARK: - Arranque
+rotateLogIfNeeded()
 
 let app = NSApplication.shared
-app.setActivationPolicy(.accessory)   // sin icono en el Dock (además de LSUIElement)
+app.setActivationPolicy(.accessory)   // No Dock icon (LSUIElement covers the bundle case too).
 
-log("AirMeet arrancando — \(ProcessInfo.processInfo.operatingSystemVersionString)\(engineFirst ? " [--engine-first]" : "")")
+log("AirMeet \(appVersion) starting — \(ProcessInfo.processInfo.operatingSystemVersionString)\(alwaysOn ? " [--always-on]" : "")")
 checkAccessibility()
-withMicAccess {
-    if engineFirst {
-        startEngine()
-        registerMuteHandler()
+
+withMicrophoneAccess {
+    registerMuteGestureHandler()
+    if alwaysOn {
+        openMic()
+    } else if otherProcessIsCapturingInput() == nil {
+        log("Call detection needs macOS 14.2+. Keeping the mic open.")
+        openMic()
     } else {
-        registerMuteHandler()
-        startEngine()
+        updateMicState()
+        Timer.scheduledTimer(withTimeInterval: pollInterval, repeats: true) { _ in updateMicState() }
     }
-    log("Listo. Pulsá el tallo de los AirPods para silenciar/activar Meet.")
+    log("Ready. Press your AirPods stem during a Meet call to mute/unmute.")
 }
+
 app.run()

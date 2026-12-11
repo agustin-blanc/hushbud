@@ -1,5 +1,5 @@
 #!/bin/bash
-# Compila, copia a ~/Applications y abre AirMeet. No usa sudo.
+# Builds AirMeet, copies it to ~/Applications and launches it. No sudo needed.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -12,5 +12,5 @@ rm -rf "$DEST"
 cp -R build/AirMeet.app "$DEST"
 open "$DEST"
 
-echo "Instalado en $DEST"
-echo "Log en vivo:  tail -f ~/Library/Logs/AirMeet.log"
+echo "Installed to $DEST"
+echo "Live log:  tail -f ~/Library/Logs/AirMeet.log"

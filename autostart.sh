@@ -1,6 +1,6 @@
 #!/bin/bash
-# Activa/desactiva el arranque automático al iniciar sesión (LaunchAgent de usuario, sin sudo).
-# Uso: bash autostart.sh on|off
+# Turns launch-at-login on or off (per-user LaunchAgent, no sudo).
+# Usage: bash autostart.sh on|off
 set -euo pipefail
 
 LABEL=com.local.airmeet
@@ -10,7 +10,7 @@ DOMAIN="gui/$(id -u)"
 
 case "${1:-}" in
   on)
-    [[ -x "$BIN" ]] || { echo "Primero corré: bash install.sh"; exit 1; }
+    [[ -x "$BIN" ]] || { echo "Run 'bash install.sh' first."; exit 1; }
     mkdir -p "$HOME/Library/LaunchAgents"
     cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -33,14 +33,14 @@ EOF
     launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
     pkill -x AirMeet 2>/dev/null && sleep 0.5 || true
     launchctl bootstrap "$DOMAIN" "$PLIST"
-    echo "Arranque automático ACTIVADO ($PLIST)."
+    echo "Launch at login: ON ($PLIST)"
     ;;
   off)
     launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
     rm -f "$PLIST"
-    echo "Arranque automático DESACTIVADO."
+    echo "Launch at login: OFF"
     ;;
   *)
-    echo "Uso: bash autostart.sh on|off"; exit 1
+    echo "Usage: bash autostart.sh on|off"; exit 1
     ;;
 esac
