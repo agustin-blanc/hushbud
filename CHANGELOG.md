@@ -6,16 +6,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
-### Added
-
-- Safari and Safari Technology Preview support.
-
 ## [0.1.0] - 2026-12-12
 
 ### Added
 
 - Mute/unmute Google Meet with the AirPods mute gesture (stem press, or Digital Crown on AirPods Max) on macOS 14+.
-- Support for Google Chrome (Stable, Beta, Dev, Canary), Microsoft Edge, Brave and Chromium.
+- Support for Google Chrome (Stable, Beta, Dev, Canary), Microsoft Edge, Brave, Chromium, Safari and Safari Technology Preview.
 - Call detection (macOS 14.2+): the mic opens only while another app is capturing audio, so there is no permanent orange indicator and no Bluetooth audio downgrade. `--always-on` keeps the mic open.
 - Focus returns to the previously active app after each press.
 - Log at `~/Library/Logs/AirMeet.log`, rotated at 1 MB.
