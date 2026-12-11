@@ -10,7 +10,7 @@ On macOS, pressing the stem during a Meet call only shows *"Cannot Control Mic w
 
 - **macOS** 14 Sonoma or later. Call detection needs 14.2+; on 14.0–14.1 the mic stays open while AirMeet runs.
 - **AirPods:** AirPods (3rd gen and later), AirPods Pro (all generations), AirPods Max. Not AirPods 1st/2nd gen (no stem press). The gesture is whatever you set for *Mute & Unmute* in your AirPods settings (a single press by default).
-- **Browsers:** Google Chrome (Stable, Beta, Dev, Canary), Microsoft Edge, Brave, Chromium.
+- **Browsers:** Google Chrome (Stable, Beta, Dev, Canary), Microsoft Edge, Brave, Chromium, Safari (and Safari Technology Preview).
 
 ## Install
 
@@ -79,6 +79,7 @@ This removes the LaunchAgent, the app and its logs, and resets its permissions.
 
 - **"Cannot Control Mic with AirPods" still appears.** macOS is sending the gesture to the browser instead of AirMeet. Check the log. Then try restarting AirMeet with the call already running: `pkill -x AirMeet; open ~/Applications/AirMeet.app`. You can also try keeping the mic always open: `open ~/Applications/AirMeet.app --args --always-on`.
 - **Nothing happens on press.** Check the Accessibility and Automation permissions. The log names the missing one.
+- **Safari opens the bookmark dialog instead of muting.** Safari did not pass `Cmd+D` to Meet. Please open an issue.
 - **Managed (work) Mac.** Device management (MDM) may block granting Accessibility or Automation to self-built apps.
 
 ## Changelog

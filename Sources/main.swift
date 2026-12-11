@@ -26,16 +26,25 @@ let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionS
 let alwaysOn = CommandLine.arguments.contains("--always-on")
 let myPID = ProcessInfo.processInfo.processIdentifier
 
-/// Chromium-based browsers that share Chrome's AppleScript dictionary, in priority order.
-let supportedBrowsers = [
-    "com.google.Chrome",
-    "com.google.Chrome.beta",
-    "com.google.Chrome.dev",
-    "com.google.Chrome.canary",
-    "com.microsoft.edgemac",
-    "com.brave.Browser",
-    "org.chromium.Chromium",
+/// AppleScript dialects: Chromium-based browsers share Chrome's dictionary; Safari has its own.
+enum BrowserFamily { case chromium, safari }
+
+/// Supported browsers, in priority order.
+let supportedBrowsers: [(bundleID: String, family: BrowserFamily)] = [
+    ("com.google.Chrome", .chromium),
+    ("com.google.Chrome.beta", .chromium),
+    ("com.google.Chrome.dev", .chromium),
+    ("com.google.Chrome.canary", .chromium),
+    ("com.microsoft.edgemac", .chromium),
+    ("com.brave.Browser", .chromium),
+    ("org.chromium.Chromium", .chromium),
+    ("com.apple.Safari", .safari),
+    ("com.apple.SafariTechnologyPreview", .safari),
 ]
+
+func family(of browser: String) -> BrowserFamily {
+    supportedBrowsers.first { $0.bundleID == browser }?.family ?? .chromium
+}
 
 // MARK: - Logging (stdout + ~/Library/Logs/AirMeet.log, rotated at 1 MB)
 
@@ -89,11 +98,16 @@ enum MeetAction { case toggle, check }
 /// Builds the script at runtime for a browser that is running (and therefore
 /// installed), so compiling never asks for a missing application.
 func meetScriptSource(browser: String, action: MeetAction) -> String {
+    let selectTab: String
+    switch family(of: browser) {
+    case .chromium: selectTab = "set active tab index of w to i"
+    case .safari: selectTab = "set current tab of w to tab i of w"
+    }
     let onMatch: String
     switch action {
     case .toggle:
         onMatch = """
-                    set active tab index of w to i
+                    \(selectTab)
                     set index of w to 1
                     activate
                     delay 0.2
@@ -104,13 +118,22 @@ func meetScriptSource(browser: String, action: MeetAction) -> String {
     case .check:
         onMatch = "            return \"ok\""
     }
+    // Windows without tabs (e.g. settings) and empty tabs (no URL) are skipped.
     return """
     tell application id "\(browser)"
         repeat with w in windows
+            set theTabs to {}
+            try
+                set theTabs to tabs of w
+            end try
             set i to 0
-            repeat with t in tabs of w
+            repeat with t in theTabs
                 set i to i + 1
-                set u to URL of t
+                set u to ""
+                try
+                    set u to URL of t
+                end try
+                if u is missing value then set u to ""
                 if (u contains "meet.google.com/") and (u does not contain "meet.google.com/landing") then
     \(onMatch)
                 end if
@@ -155,7 +178,7 @@ func runAppleScript(_ script: NSAppleScript, quiet: Bool = false) -> String? {
 /// Running supported browsers, with the frontmost one first.
 func runningBrowsers() -> [String] {
     let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-    var browsers = supportedBrowsers.filter(running.contains)
+    var browsers = supportedBrowsers.map { $0.bundleID }.filter(running.contains)
     if let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
        let index = browsers.firstIndex(of: front) {
         browsers.remove(at: index)

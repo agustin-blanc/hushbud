@@ -6,6 +6,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Safari and Safari Technology Preview support.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added
