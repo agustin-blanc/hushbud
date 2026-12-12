@@ -54,7 +54,8 @@ def slash(base: np.ndarray, p0, p1, width=S * 0.075, gap=S * 0.05) -> np.ndarray
     return np.array(image)
 
 
-def main():
+def masks() -> dict:
+    """The four icon shapes as S x S masks, keyed by asset name."""
     filled, (x0, y0, x1, y1) = glyph_from_app_icon()
 
     # Outline: a uniform-width stroke along the inside of the glyph's edge.
@@ -74,8 +75,11 @@ def main():
     line(broken, (bx + k, by - k), (bx - k, by + k), S * 0.07, 255)
     broken = np.array(broken)
 
-    for name, mask in (("MenuBarIdle", outline), ("MenuBarOn", filled),
-                       ("MenuBarMuted", muted), ("MenuBarBroken", broken)):
+    return {"MenuBarIdle": outline, "MenuBarOn": filled, "MenuBarMuted": muted, "MenuBarBroken": broken}
+
+
+def main():
+    for name, mask in masks().items():
         for size, suffix in ((18, ""), (36, "@2x")):
             alpha = Image.fromarray(mask).resize((size, size), Image.LANCZOS)
             image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
