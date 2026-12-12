@@ -37,7 +37,7 @@ open "$(brew --prefix)/opt/hushbud/Hushbud.app"
 
 Hushbud appears in the menu bar and asks once whether to open at login: choose **Open at Login**. It registers itself with Chrome when it starts.
 
-Homebrew builds Hushbud from source; it needs the Command Line Tools (`xcode-select --install`). Already using `brew services start hushbud`? That keeps working; the menu then shows *Open at Login (brew services)*.
+Homebrew installs the app as built and signed by this repository's GitHub Actions (no Command Line Tools needed). Already using `brew services start hushbud`? That keeps working; the menu then shows *Open at Login (brew services)*.
 
 ### 2. Add the Chrome extension
 
@@ -93,7 +93,7 @@ Its menu turns the confirmation sounds, *Open at Login* and *Hide macOS Banner* 
 
 On each press macOS plays a short "rejected" chime and shows a *Cannot Control Mic with AirPods* banner, because Chrome doesn't handle the AirPods mute gesture. Hushbud can't stop the chime, but it can hide the banner: turn on **Hide macOS Banner** in its menu (macOS 14.2 or later).
 
-How it works: macOS skips the banner when another app that handles the gesture is also using the mic. So during a Meet call, if Meet is already using your AirPods mic, Hushbud opens that same mic too and throws the audio away. It never opens a mic that Meet isn't using, so your AirPods' sound quality doesn't change. It needs microphone permission, and macOS may ask again after each Hushbud update (Homebrew builds it on your Mac). Hushbud then appears in the list of apps using the microphone during calls.
+How it works: macOS skips the banner when another app that handles the gesture is also using the mic. So during a Meet call, if Meet is already using your AirPods mic, Hushbud opens that same mic too and throws the audio away. It never opens a mic that Meet isn't using, so your AirPods' sound quality doesn't change. It needs microphone permission. Releases are signed with the project's own certificate, so macOS keeps the permission across updates (apps you build yourself are signed ad hoc, and macOS asks again after each build). Hushbud then appears in the list of apps using the microphone during calls.
 
 Live log: `tail -f ~/Library/Logs/Hushbud.log`
 

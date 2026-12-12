@@ -53,7 +53,7 @@ Never suggest `sudo`, disabling SIP, or granting Accessibility or Automation per
 
 ## Working on the code
 
-- **Build:** `bash build.sh` (needs Xcode Command Line Tools). Output: `build/Hushbud.app` and `build/hushbud-extension.zip` (the Chrome Web Store upload, without the manifest `key`).
+- **Build:** `bash build.sh` (needs Xcode Command Line Tools; signs ad hoc unless `HUSHBUD_SIGN_IDENTITY` is set). Output: `build/Hushbud.app` and `build/hushbud-extension.zip` (the Chrome Web Store upload, without the manifest `key`).
 - **Tests:** `build/Hushbud.app/Contents/MacOS/Hushbud --selftest`. CI (`.github/workflows/build.yml`) builds, runs the self-test and checks the plist, manifest, shell and JavaScript syntax on every push.
 - **Run locally:** `bash install.sh` installs to `~/Applications`; logs go to `~/Library/Logs/Hushbud.log`.
 
@@ -81,4 +81,5 @@ Never suggest `sudo`, disabling SIP, or granting Accessibility or Automation per
 - Menu bar icons are template images in `Assets/MenuBar*.png` (18 pt plus @2x), drawn from the app icon's glyph.
 - Update `CHANGELOG.md` (Keep a Changelog) with every user-visible change. Version lives in `Info.plist` (app) and `extension/manifest.json` (extension).
 - If the extension ID changes, update `NativeHostManifest.extensionIDs` in `Sources/Install.swift`.
-- The Homebrew formula lives in [agustin-blanc/homebrew-tap](https://github.com/agustin-blanc/homebrew-tap); a release needs its `url` and `sha256` updated.
+- **Releases:** publishing a GitHub release makes CI build, sign with the project's self-signed certificate (secrets `HUSHBUD_SIGNING_P12`, `HUSHBUD_SIGNING_PASSWORD`; not an Apple certificate, no notarization) and attach `Hushbud-<version>.zip` (`Hushbud.app` + `extension/`). Same certificate every release, so macOS permissions (microphone) survive updates.
+- The Homebrew formula lives in [agustin-blanc/homebrew-tap](https://github.com/agustin-blanc/homebrew-tap). It installs that zip (HEAD builds from source); a release needs its `url` and `sha256` updated.
