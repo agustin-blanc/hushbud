@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-12
+
 ### Fixed
 
 - Several Chrome profiles with the extension (for example personal and work): Hushbud now keeps each profile's state apart and sends presses only to the profile in the Meet call. Before, a profile without a call could make Hushbud think the call had ended, so presses got lost and the icon flickered.
@@ -66,7 +68,8 @@ Hushbud 0.2 is a redesign, after testing 0.1 on a real Mac showed that macOS rej
 - Install, launch-at-login (LaunchAgent) and uninstall scripts.
 - CI build on GitHub Actions.
 
-[Unreleased]: https://github.com/agustin-blanc/hushbud/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/agustin-blanc/hushbud/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/agustin-blanc/hushbud/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/agustin-blanc/hushbud/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/agustin-blanc/hushbud/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/agustin-blanc/hushbud/releases/tag/v0.2.0

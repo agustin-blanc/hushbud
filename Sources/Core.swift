@@ -124,9 +124,11 @@ final class Core {
             if client == activeClient, callNow, mutedNow != previous?.muted {
                 log("Meet mic is now \(mutedNow ? "muted" : "on").")
             }
+            // Same call as before only if this profile was in a call and kept reporting.
+            let sameCall = previous.map { $0.inCall && now.timeIntervalSince($0.at) <= Self.stateTimeout } ?? false
             reports[client] = ExtensionReport(
                 inCall: callNow, muted: mutedNow, at: now,
-                callSince: callNow ? (previous?.callSince ?? now) : nil)
+                callSince: callNow ? (sameCall ? previous?.callSince ?? now : now) : nil)
             updateCall(reason: "extension")
         case "toggled":
             handleToggled(message, from: client)

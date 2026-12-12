@@ -110,7 +110,10 @@ final class Bridge {
             drop(client, reason: "invalid frame")
             return
         }
-        for message in messages { onMessage(client.id, message) }
+        for message in messages {
+            guard clients[client.fd] === client else { break }  // Dropped while handling an earlier message.
+            onMessage(client.id, message)
+        }
     }
 
     private func drop(_ client: Client, reason: String) {
