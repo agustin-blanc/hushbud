@@ -63,7 +63,7 @@ Never suggest `sudo`, disabling SIP, or granting Accessibility or Automation per
 | --- | --- |
 | `Sources/main.swift` | Entry point: native host mode, `--selftest`, `--uninstall`, or the app. |
 | `Sources/Core.swift` | State, press filtering (debounce), toggle requests, confirmation sounds. Publishes the status to the menu bar. |
-| `Sources/MenuBar.swift` | Menu bar icon and menu; first-run "open at login" question. |
+| `Sources/MenuBar.swift` | Menu bar icon and menu; first-run "open at login" question; reminder when Chrome is open but the extension never connects. |
 | `Sources/LoginItem.swift` | Open at login: a LaunchAgent pointing at the stable app path. |
 | `Sources/BannerGuard.swift` | Optional *Hide macOS Banner*: during a call, records (and discards) from the Bluetooth mic another app already uses, with a mute handler registered, so macOS skips its banner. |
 | `Sources/PressWatcher.swift` | Runs and restarts `log stream`, detects press lines. |
@@ -78,7 +78,7 @@ Never suggest `sudo`, disabling SIP, or granting Accessibility or Automation per
 - English only in code, comments, docs and commit messages.
 - No third-party dependencies, no network access, no analytics.
 - No macOS permission prompts by default (TCC); the only exception is the opt-in *Hide macOS Banner* (microphone). No network access (*Check for Updates…* only opens the releases page in the browser).
-- Menu bar icons are template images in `Assets/MenuBar*.png` (18 pt plus @2x), drawn from the app icon's glyph.
+- Menu bar icons are template images in `Assets/MenuBar*.png` (18 pt plus @2x), drawn from the app icon's glyph by `tools/make_menubar_icons.py` (needs numpy, opencv-python, Pillow).
 - Update `CHANGELOG.md` (Keep a Changelog) with every user-visible change. Version lives in `Info.plist` (app) and `extension/manifest.json` (extension).
 - If the extension ID changes, update `NativeHostManifest.extensionIDs` in `Sources/Install.swift`.
 - **Releases:** publishing a GitHub release makes CI build, sign with the project's self-signed certificate (secrets `HUSHBUD_SIGNING_P12`, `HUSHBUD_SIGNING_PASSWORD`; not an Apple certificate, no notarization) and attach `Hushbud-<version>.zip` (`Hushbud.app` + `extension/`). Same certificate every release, so macOS permissions (microphone) survive updates.

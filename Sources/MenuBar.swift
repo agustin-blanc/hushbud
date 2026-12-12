@@ -43,6 +43,7 @@ final class MenuBar: NSObject {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let menu = NSMenu()
     private var state = MenuBarState.notConnected
+    private var reminderTimer: Timer?
     private let bannerGuard: BannerGuard
     private let onQuit: () -> Void
 
@@ -53,10 +54,15 @@ final class MenuBar: NSObject {
         menu.autoenablesItems = false
         statusItem.menu = menu
         show(.notConnected)
+        scheduleExtensionReminder()
     }
 
     func update(_ status: Core.Status) {
         show(MenuBarState(status))
+        if status.extensionConnected {
+            reminderTimer?.invalidate()
+            reminderTimer = nil
+        }
     }
 
     /// Redraws the menu (after a setting or permission changed elsewhere).
@@ -207,6 +213,52 @@ final class MenuBar: NSObject {
 
     @objc private func quit() {
         onQuit()
+    }
+
+    // MARK: Missing extension
+
+    static let extensionReminderDelay: TimeInterval = 120
+    static let extensionReminderOffKey = "ExtensionReminderOff"
+
+    /// Once per launch: if Chrome is open but no extension has connected for two
+    /// minutes, says so and offers the install page. The extension reconnects
+    /// within 30 s, so two minutes means it's missing or turned off.
+    private func scheduleExtensionReminder() {
+        guard !UserDefaults.standard.bool(forKey: Self.extensionReminderOffKey) else { return }
+        let timer = Timer(timeInterval: Self.extensionReminderDelay, repeats: true) { [weak self] _ in
+            self?.remindAboutExtensionIfNeeded()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        reminderTimer = timer
+    }
+
+    private func remindAboutExtensionIfNeeded() {
+        guard state == .notConnected else {
+            reminderTimer?.invalidate()
+            reminderTimer = nil
+            return
+        }
+        // Chrome closed: nothing to say yet; check again later.
+        guard !NSRunningApplication.runningApplications(withBundleIdentifier: "com.google.Chrome").isEmpty else { return }
+        reminderTimer?.invalidate()
+        reminderTimer = nil
+        log("Chrome is open but its extension hasn't connected; reminding the user.")
+
+        let alert = NSAlert()
+        alert.messageText = "Hushbud can't reach its Chrome extension"
+        alert.informativeText = "Chrome is open, but the Hushbud extension isn't connected, so your AirPods can't mute Google Meet. Add the extension in Chrome, or turn it on in chrome://extensions."
+        alert.addButton(withTitle: "Get the Extension")
+        alert.addButton(withTitle: "Later")
+        alert.addButton(withTitle: "Don't Remind Me")
+        NSApp.activate()
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            NSWorkspace.shared.open(Self.extensionURL)
+        case .alertThirdButtonReturn:
+            UserDefaults.standard.set(true, forKey: Self.extensionReminderOffKey)
+        default:
+            break
+        }
     }
 
     // MARK: First run
