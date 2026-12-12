@@ -224,6 +224,8 @@ func axValues(_ element: AXUIElement, _ names: [String]) -> [AnyObject]? {
 
 /// Breadth-first search for Meet's mic button in the browser's accessibility tree.
 /// Its label ends with the "(⌘ + d)" shortcut hint in every language.
+var lastSearchStats = ""
+
 func findMeetMicButton(in app: AXUIElement) -> AXUIElement? {
     var windows: CFTypeRef?
     guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &windows) == .success,
@@ -232,11 +234,14 @@ func findMeetMicButton(in app: AXUIElement) -> AXUIElement? {
     let pressableRoles: Set<String> = [kAXButtonRole, kAXCheckBoxRole]  // Toggle buttons show up as checkboxes.
     var queue = roots
     var index = 0
+    var buttons = 0
+    defer { lastSearchStats = "\(roots.count) window(s), \(index) elements, \(buttons) buttons" }
     while index < queue.count, index < 30_000 {
         let element = queue[index]
         index += 1
         guard let values = axValues(element, names), values.count == names.count else { continue }
         if let role = values[0] as? String, pressableRoles.contains(role) {
+            buttons += 1
             let label = ((values[1] as? String ?? "") + (values[2] as? String ?? "") + (values[3] as? String ?? ""))
                 .lowercased().replacingOccurrences(of: " ", with: "")
             if label.contains("+d)") { return element }
@@ -319,11 +324,14 @@ func toggleMeet() {
         }
 
         // 2) Fallback: bring the tab to the front and send Cmd+D.
-        log("Meet's mic button not found through Accessibility; falling back to Cmd+D.")
+        log("Meet's mic button not found through Accessibility (\(lastSearchStats)); falling back to Cmd+D.")
         guard let keystroke = meetScript(browser: browser, action: .keystroke),
               let result = runAppleScript(keystroke) else { return }
         if result == "ok" {
             log("Sent Cmd+D to Google Meet in \(browser).")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                reassertGestureTarget(reason: "Meet changed its mic state.")
+            }
         } else {
             log("\(browser) did not come to the front in time; Cmd+D skipped so it cannot reach another app.")
         }
@@ -519,7 +527,15 @@ func registerMuteGestureHandler(exitOnFailure: Bool = true, quiet: Bool = false)
     do {
         try AVAudioApplication.shared.setInputMuteStateChangeHandler { muted in
             DispatchQueue.main.async {
-                log("AirPods press (system state: \(muted ? "muted" : "unmuted")).")
+                let before = AVAudioApplication.shared.isInputMuted
+                log("AirPods press (requested: \(muted ? "muted" : "unmuted"), Hushbud was: \(before ? "muted" : "unmuted")).")
+                // Keep Hushbud's own mute state in step with the gesture, as macOS expects
+                // from the app that handles it.
+                do {
+                    try AVAudioApplication.shared.setInputMuted(muted)
+                } catch {
+                    log("Could not update Hushbud's mute state: \(error)")
+                }
                 lastPressDate = Date()
                 toggleMeet()
             }
