@@ -93,45 +93,29 @@ if let other = NSRunningApplication.runningApplications(withBundleIdentifier: ap
 
 // MARK: - AppleScript
 
-enum MeetAction { case toggle, check }
-
-/// Clicks Meet's microphone button from inside the page. It needs no window
-/// switching and no keyboard focus. Meet marks its mic and camera buttons with
-/// data-is-muted; the mic one shows the "+ d" shortcut in its label in every
-/// language, and comes first otherwise. Single quotes only: it is embedded in an
-/// AppleScript string.
-let meetClickMicJS = "(function(){var b=Array.prototype.slice.call(document.querySelectorAll('[data-is-muted]'));if(!b.length)return 'no-button';var m=b.filter(function(e){var l=((e.getAttribute('aria-label')||'')+(e.getAttribute('data-tooltip')||'')).toLowerCase().split(' ').join('');return l.indexOf('+d)')>=0;})[0]||b[0];m.click();return 'ok';})()"
+enum MeetAction { case select, keystroke, check }
 
 /// Builds the script at runtime for a browser that is running (and therefore
 /// installed), so compiling never asks for a missing application.
+///  - select: make the Meet tab the active tab of its window (no app activation).
+///  - keystroke: fallback; bring the tab to the front and send Cmd+D, waiting until
+///    the browser is really frontmost (up to ~1.5 s). Never sends Cmd+D to another app.
+///  - check: only report whether a Meet tab exists.
 func meetScriptSource(browser: String, action: MeetAction) -> String {
     let selectTab: String
-    let tryJavaScript: String
     switch family(of: browser) {
-    case .chromium:
-        selectTab = "set active tab index of w to i"
-        // Needs Chrome > View > Developer > Allow JavaScript from Apple Events.
-        tryJavaScript = """
-                    try
-                        set jsResult to (execute t javascript "\(meetClickMicJS)")
-                    on error errMsg number errNum
-                        set jsResult to "error " & errNum & ": " & errMsg
-                    end try
-                    if jsResult is "ok" then return "ok-js"
-        """
-    case .safari:
-        selectTab = "set current tab of w to tab i of w"
-        tryJavaScript = ""
+    case .chromium: selectTab = "set active tab index of w to i"
+    case .safari: selectTab = "set current tab of w to tab i of w"
     }
     let onMatch: String
     switch action {
-    case .toggle:
-        // 1) Click the mic button with JavaScript when the browser allows it.
-        // 2) Otherwise bring the tab to the front and send Cmd+D, waiting until the
-        //    browser is really frontmost (up to ~1.5 s). Never send Cmd+D to another app.
+    case .select:
         onMatch = """
-                    set jsResult to ""
-        \(tryJavaScript)
+                    \(selectTab)
+                    return "ok"
+        """
+    case .keystroke:
+        onMatch = """
                     \(selectTab)
                     set index of w to 1
                     activate
@@ -142,12 +126,12 @@ func meetScriptSource(browser: String, action: MeetAction) -> String {
                             if frontmost of browserProcess then exit repeat
                             delay 0.05
                         end repeat
-                        if not (frontmost of browserProcess) then return "not-frontmost|" & jsResult
+                        if not (frontmost of browserProcess) then return "not-frontmost"
                         delay 0.15
                         keystroke "d" using command down
                     end tell
                     delay 0.15
-                    return "ok-keys|" & jsResult
+                    return "ok"
         """
     case .check:
         onMatch = "            return \"ok\""
@@ -229,6 +213,72 @@ func restoreFocus(to app: NSRunningApplication?) {
     if let script = NSAppleScript(source: source) { runAppleScript(script) }
 }
 
+// MARK: - Pressing Meet's mic button through Accessibility
+
+/// Reads several attributes of an accessibility element in one round trip.
+func axValues(_ element: AXUIElement, _ names: [String]) -> [AnyObject]? {
+    var values: CFArray?
+    guard AXUIElementCopyMultipleAttributeValues(element, names as CFArray, [], &values) == .success else { return nil }
+    return values as? [AnyObject]
+}
+
+/// Breadth-first search for Meet's mic button in the browser's accessibility tree.
+/// Its label ends with the "(⌘ + d)" shortcut hint in every language.
+func findMeetMicButton(in app: AXUIElement) -> AXUIElement? {
+    var windows: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &windows) == .success,
+          let roots = windows as? [AXUIElement] else { return nil }
+    let names = [kAXRoleAttribute, kAXDescriptionAttribute, kAXTitleAttribute, kAXHelpAttribute, kAXChildrenAttribute]
+    let pressableRoles: Set<String> = [kAXButtonRole, kAXCheckBoxRole]  // Toggle buttons show up as checkboxes.
+    var queue = roots
+    var index = 0
+    while index < queue.count, index < 30_000 {
+        let element = queue[index]
+        index += 1
+        guard let values = axValues(element, names), values.count == names.count else { continue }
+        if let role = values[0] as? String, pressableRoles.contains(role) {
+            let label = ((values[1] as? String ?? "") + (values[2] as? String ?? "") + (values[3] as? String ?? ""))
+                .lowercased().replacingOccurrences(of: " ", with: "")
+            if label.contains("+d)") { return element }
+        }
+        if let children = values[4] as? [AXUIElement] { queue.append(contentsOf: children) }
+    }
+    return nil
+}
+
+/// Presses Meet's mic button without switching windows or needing keyboard focus.
+/// Chromium browsers build their web accessibility tree only on request
+/// (AXManualAccessibility), so it is switched on for the search and restored after.
+func pressMeetMicButton(browser: String) -> Bool {
+    guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: browser).first?.processIdentifier
+    else { return false }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 1.0)
+
+    let manualKey = "AXManualAccessibility" as CFString
+    var wasEnabled: CFTypeRef?
+    let isChromium = family(of: browser) == .chromium
+    if isChromium {
+        _ = AXUIElementCopyAttributeValue(app, manualKey, &wasEnabled)
+        _ = AXUIElementSetAttributeValue(app, manualKey, kCFBooleanTrue)
+    }
+    defer {
+        if isChromium, (wasEnabled as? Bool) != true {
+            _ = AXUIElementSetAttributeValue(app, manualKey, kCFBooleanFalse)
+        }
+    }
+
+    for _ in 0..<15 {  // The tree is built lazily: retry for up to ~1.5 s.
+        if let button = findMeetMicButton(in: app) {
+            return AXUIElementPerformAction(button, kAXPressAction as CFString) == .success
+        }
+        Thread.sleep(forTimeInterval: 0.1)
+    }
+    return false
+}
+
+// MARK: - Toggle
+
 var isToggling = false
 var lastPressDate: Date?
 
@@ -242,32 +292,27 @@ func toggleMeet() {
     guard !browsers.isEmpty else { log("No supported browser is running."); return }
 
     for browser in browsers {
-        guard let script = meetScript(browser: browser, action: .toggle) else { continue }
-        guard let result = runAppleScript(script) else { return }  // Error already logged.
-        let parts = result.split(separator: "|", maxSplits: 1).map(String.init)
-        let status = parts.first ?? ""
-        let javaScriptNote = parts.count > 1 ? parts[1] : ""
-        switch status {
-        case "ok-js":
+        guard let select = meetScript(browser: browser, action: .select) else { continue }
+        guard let selected = runAppleScript(select) else { return }  // Error already logged.
+        if selected == "no-meet-tab" { continue }
+
+        // 1) Press the mic button through Accessibility: no window switching.
+        if pressMeetMicButton(browser: browser) {
             log("Toggled the Meet mic in \(browser).")
             return
-        case "ok-keys", "not-frontmost":
-            if family(of: browser) == .chromium {
-                log("JavaScript route unavailable (\(javaScriptNote.isEmpty ? "unknown" : javaScriptNote)). For a reliable toggle, enable View > Developer > Allow JavaScript from Apple Events in the browser.")
-            }
-            if status == "ok-keys" {
-                log("Sent Cmd+D to Google Meet in \(browser).")
-            } else {
-                log("\(browser) did not come to the front in time; Cmd+D skipped so it cannot reach another app.")
-            }
-            if previous?.bundleIdentifier != browser { restoreFocus(to: previous) }
-            return
-        case "no-meet-tab":
-            continue
-        default:
-            log("Unexpected script result: \(result)")
-            return
         }
+
+        // 2) Fallback: bring the tab to the front and send Cmd+D.
+        log("Meet's mic button not found through Accessibility; falling back to Cmd+D.")
+        guard let keystroke = meetScript(browser: browser, action: .keystroke),
+              let result = runAppleScript(keystroke) else { return }
+        if result == "ok" {
+            log("Sent Cmd+D to Google Meet in \(browser).")
+        } else {
+            log("\(browser) did not come to the front in time; Cmd+D skipped so it cannot reach another app.")
+        }
+        if previous?.bundleIdentifier != browser { restoreFocus(to: previous) }
+        return
     }
     log("No Google Meet tab found in: \(browsers.joined(separator: ", ")).")
 }

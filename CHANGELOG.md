@@ -8,7 +8,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
-- In Chromium browsers, Hushbud clicks Meet's mic button through JavaScript when *Allow JavaScript from Apple Events* is on: no window switching and no dependence on keyboard focus. `Cmd+D` remains the fallback.
+- Hushbud now presses Meet's mic button through the macOS Accessibility API: no window switching, no dependence on keyboard focus, and no browser settings to change. Bringing the tab to the front and sending `Cmd+D` remains the fallback.
 
 ### Fixed
 

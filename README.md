@@ -4,7 +4,7 @@ Mute and unmute **Google Meet** on macOS by pressing your **AirPods** stem (or t
 
 > **Not affiliated with, endorsed by, or sponsored by Google or Apple.** Google Meet and Google Chrome are trademarks of Google LLC. AirPods and macOS are trademarks of Apple Inc.
 
-On macOS, pressing the stem during a Meet call only shows *"Cannot Control Mic with AirPods"*, because browsers don't support the gesture. Hushbud receives the gesture through Apple's `AVAudioApplication` API (macOS 14+) and sends `Cmd+D`, Meet's own mic shortcut, to the Meet tab, so Meet's mute button always stays in sync. It runs in the background with no Dock icon.
+On macOS, pressing the stem during a Meet call only shows *"Cannot Control Mic with AirPods"*, because browsers don't support the gesture. Hushbud receives the gesture through Apple's `AVAudioApplication` API (macOS 14+) and presses Meet's own mic button for you, through the macOS Accessibility API, so Meet's mute state always stays in sync. Your windows don't move. It runs in the background with no Dock icon.
 
 ## Compatibility
 
@@ -40,10 +40,8 @@ In **System Settings › Privacy & Security**:
 | Permission | Where | When |
 |---|---|---|
 | **Microphone** | Microphone › Hushbud | Asked on first launch |
-| **Accessibility** | Accessibility › Hushbud | Needed to send `Cmd+D`. If Hushbud isn't listed, click `+`, press `Cmd+Shift+G` and paste the path: `/opt/homebrew/opt/hushbud/Hushbud.app` (Homebrew; `/usr/local/opt/...` on Intel) or `~/Applications/Hushbud.app` (from source) |
+| **Accessibility** | Accessibility › Hushbud | Needed to press Meet's mic button. If Hushbud isn't listed, click `+`, press `Cmd+Shift+G` and paste the path: `/opt/homebrew/opt/hushbud/Hushbud.app` (Homebrew; `/usr/local/opt/...` on Intel) or `~/Applications/Hushbud.app` (from source) |
 | **Automation** | Automation › Hushbud › your browser and System Events | Asked on the first stem press: click *Allow* |
-
-**Recommended for Chrome, Edge and Brave:** turn on *View › Developer › Allow JavaScript from Apple Events* in the browser. Hushbud then clicks Meet's mic button directly: no window switching, and it works whatever has keyboard focus. Without it, Hushbud brings the Meet tab to the front and sends `Cmd+D`, which only works when the page (not the address bar) has focus.
 
 After granting Accessibility, restart Hushbud: `brew services restart hushbud` (Homebrew) or `pkill -x Hushbud; open ~/Applications/Hushbud.app` (from source).
 
@@ -94,7 +92,7 @@ bash uninstall.sh                                          # from source
 
 - **"Cannot Control Mic with AirPods" still appears.** macOS is sending the gesture to the browser instead of Hushbud. Check the log. Then try restarting Hushbud with the call already running: `pkill -x Hushbud; open ~/Applications/Hushbud.app`. You can also try keeping the mic always open: `open ~/Applications/Hushbud.app --args --always-on`.
 - **Nothing happens on press.** Check the Accessibility and Automation permissions. The log names the missing one.
-- **Safari opens the bookmark dialog instead of muting.** Safari did not pass `Cmd+D` to Meet. Please open an issue.
+- **A bookmark dialog opens instead of muting.** Hushbud could not find Meet's mic button and fell back to `Cmd+D` while the address bar had focus. Please open an issue with the log.
 - **Managed (work) Mac.** Device management (MDM) may block granting Accessibility or Automation to self-built apps.
 
 ## Changelog
