@@ -32,7 +32,7 @@ final class Core {
     static let stateTimeout: TimeInterval = 10
     /// Gap between a press and its confirmation sound, so it doesn't overlap the
     /// chime macOS plays when it rejects the gesture.
-    static let soundDelay: TimeInterval = 0.7
+    static let soundDelay: TimeInterval = 0.4
 
     func start() {
         queue.async { [self] in
@@ -149,8 +149,8 @@ final class Core {
 ///   defaults write io.github.agustin-blanc.hushbud ConfirmationSounds -bool false
 /// (read on every toggle, so no restart is needed).
 enum Sounds {
-    static let mutedSound: NSSound.Name = "Purr"
-    static let unmutedSound: NSSound.Name = "Pop"
+    static let mutedSound: NSSound.Name = "Bottle"
+    static let unmutedSound: NSSound.Name = "Tink"
     static let settingKey = "ConfirmationSounds"
 
     static var enabled: Bool {

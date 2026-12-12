@@ -8,7 +8,7 @@ Mute and unmute **Google Meet** in Chrome by pressing your **AirPods** stem (or 
 
 On macOS, pressing the stem during a Meet call only plays a "rejected" chime: macOS does not hand the AirPods mute gesture to browsers, and on recent versions not to any third-party app either. It still records each press in the system log. Hushbud has two parts:
 
-- **Hushbud app** (native Swift, about 1 MB, no Dock icon). During a Meet call it follows the system log for AirPods presses and asks the extension to toggle the mic. It then plays a short macOS sound, Purr for muted and Pop for unmuted.
+- **Hushbud app** (native Swift, about 1 MB, no Dock icon). During a Meet call it follows the system log for AirPods presses and asks the extension to toggle the mic. It then plays a short macOS sound, Bottle for muted and Tink for unmuted.
 - **Hushbud Chrome extension.** It clicks Meet's own mic button, so Meet always shows the real state, and tells the app whether a call is on and whether you're muted. Your windows don't move and the keyboard focus doesn't matter.
 
 They talk through Chrome's native messaging, which only lets the Hushbud extension reach the app. No network ports are opened.
@@ -56,7 +56,7 @@ None. Hushbud doesn't use the microphone, Accessibility or Automation. The Chrom
 
 ## Usage
 
-Join a Google Meet call in Chrome and press the stem. Meet mutes or unmutes. You hear macOS's own chime, then about 0.7 s later Purr (muted) or Pop (unmuted).
+Join a Google Meet call in Chrome and press the stem. Meet mutes or unmutes. You hear macOS's own chime, then about 0.4 s later Bottle (muted) or Tink (unmuted).
 
 Live log: `tail -f ~/Library/Logs/Hushbud.log`
 
