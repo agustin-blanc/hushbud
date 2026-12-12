@@ -3,13 +3,19 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: macos-latest
     timeout-minutes: 30
+    permissions:
+      contents: write  # To attach Hushbud.zip to a release.
     steps:
       - uses: actions/checkout@v7
 
@@ -23,6 +29,31 @@ jobs:
           for f in *.sh; do bash -n "$f"; done
           for f in extension/*.js; do node --check "$f"; done
 
+      # The project's self-signed code-signing certificate (not from Apple). It
+      # gives every release the same signature, so macOS keeps Hushbud's
+      # permissions across updates. Skipped where the secret isn't available
+      # (forks, pull requests): those builds are signed ad hoc.
+      - name: Import signing certificate
+        if: github.event_name != 'pull_request'
+        env:
+          P12: ${{ secrets.HUSHBUD_SIGNING_P12 }}
+          P12_PASSWORD: ${{ secrets.HUSHBUD_SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$P12" ]; then echo "No signing certificate; building ad hoc."; exit 0; fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD=$(uuidgen)
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/signing.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/signing.p12"
+          IDENTITY=$(security find-identity -p codesigning "$KEYCHAIN" | awk '/"Hushbud Code Signing"/ {print $2; exit}')
+          if [ -z "$IDENTITY" ]; then echo "Signing identity not found"; security find-identity -p codesigning "$KEYCHAIN"; exit 1; fi
+          echo "HUSHBUD_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+
       - name: Build
         run: bash build.sh
 
@@ -30,10 +61,25 @@ jobs:
         run: build/Hushbud.app/Contents/MacOS/Hushbud --selftest
 
       - name: Verify signature
-        run: codesign --verify --verbose build/Hushbud.app
+        run: |
+          codesign --verify --verbose build/Hushbud.app
+          codesign --display --requirements - build/Hushbud.app
 
       - name: Upload extension zip
         uses: actions/upload-artifact@v7
         with:
           name: hushbud-extension
           path: build/hushbud-extension.zip
+
+      - name: Attach Hushbud.zip to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [ -z "${HUSHBUD_SIGN_IDENTITY:-}" ]; then echo "Refusing to publish an ad hoc signed app."; exit 1; fi
+          mkdir -p build/release
+          cp -R build/Hushbud.app extension build/release/
+          ditto -c -k --norsrc build/release "build/Hushbud-${TAG#v}.zip"  # Hushbud.app/ and extension/ at the top.
+          shasum -a 256 "build/Hushbud-${TAG#v}.zip"
+          gh release upload "$TAG" "build/Hushbud-${TAG#v}.zip" --clobber

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Hushbud into build/Hushbud.app (ad hoc signed).
+# Builds Hushbud into build/Hushbud.app (ad hoc signed, unless HUSHBUD_SIGN_IDENTITY is set).
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -29,7 +29,10 @@ cp Info.plist "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
 cp Assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp Assets/MenuBar*.png "$APP/Contents/Resources/"
-codesign --force --sign - --identifier io.github.agustin-blanc.hushbud "$APP"
+# Release builds (CI) sign with the project's own certificate, so macOS sees every
+# version as the same app and keeps its microphone permission. Local builds are
+# signed ad hoc.
+codesign --force --sign "${HUSHBUD_SIGN_IDENTITY:--}" --identifier io.github.agustin-blanc.hushbud "$APP"
 
 # Chrome extension, zipped for the Chrome Web Store. The store rejects the "key"
 # field (it assigns its own), so it is removed from the packaged manifest.
