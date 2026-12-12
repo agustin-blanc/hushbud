@@ -14,6 +14,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - Cmd+D could be sent before the browser came to the front, so it reached the previous app instead of Meet. Hushbud now waits until the browser is frontmost and skips the shortcut if it never gets there.
 - After an AppleScript error the log no longer says "No Google Meet tab found".
+- Only the first press worked: when Meet changed its mic state, macOS started sending the gesture to the browser. Hushbud now reopens its mic after each toggle and whenever another app starts using the mic, so it stays the gesture target.
+- Meet's mic button was sometimes not found in time: the browser's accessibility tree is now kept ready for the whole call.
 
 ## [0.1.0] - 2026-12-12
 

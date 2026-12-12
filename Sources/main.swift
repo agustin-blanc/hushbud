@@ -246,29 +246,40 @@ func findMeetMicButton(in app: AXUIElement) -> AXUIElement? {
     return nil
 }
 
-/// Presses Meet's mic button without switching windows or needing keyboard focus.
 /// Chromium browsers build their web accessibility tree only on request
-/// (AXManualAccessibility), so it is switched on for the search and restored after.
+/// (AXManualAccessibility). It is kept on during calls so a press finds Meet's
+/// button at once, and restored when the call ends.
+let manualAccessibilityKey = "AXManualAccessibility" as CFString
+var boostedBrowsers: [pid_t: Bool] = [:]  // pid -> whether it was already on
+
+func setBrowserAccessibilityBoost(_ on: Bool) {
+    if on {
+        for browser in runningBrowsers() where family(of: browser) == .chromium {
+            guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: browser).first?.processIdentifier,
+                  boostedBrowsers[pid] == nil else { continue }
+            let app = AXUIElementCreateApplication(pid)
+            var current: CFTypeRef?
+            _ = AXUIElementCopyAttributeValue(app, manualAccessibilityKey, &current)
+            boostedBrowsers[pid] = (current as? Bool) == true
+            _ = AXUIElementSetAttributeValue(app, manualAccessibilityKey, kCFBooleanTrue)
+        }
+    } else {
+        for (pid, wasOn) in boostedBrowsers where !wasOn {
+            _ = AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), manualAccessibilityKey, kCFBooleanFalse)
+        }
+        boostedBrowsers = [:]
+    }
+}
+
+/// Presses Meet's mic button without switching windows or needing keyboard focus.
 func pressMeetMicButton(browser: String) -> Bool {
     guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: browser).first?.processIdentifier
     else { return false }
+    setBrowserAccessibilityBoost(true)
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 1.0)
 
-    let manualKey = "AXManualAccessibility" as CFString
-    var wasEnabled: CFTypeRef?
-    let isChromium = family(of: browser) == .chromium
-    if isChromium {
-        _ = AXUIElementCopyAttributeValue(app, manualKey, &wasEnabled)
-        _ = AXUIElementSetAttributeValue(app, manualKey, kCFBooleanTrue)
-    }
-    defer {
-        if isChromium, (wasEnabled as? Bool) != true {
-            _ = AXUIElementSetAttributeValue(app, manualKey, kCFBooleanFalse)
-        }
-    }
-
-    for _ in 0..<15 {  // The tree is built lazily: retry for up to ~1.5 s.
+    for _ in 0..<30 {  // The tree is built lazily: retry for up to ~3 s.
         if let button = findMeetMicButton(in: app) {
             return AXUIElementPerformAction(button, kAXPressAction as CFString) == .success
         }
@@ -299,6 +310,11 @@ func toggleMeet() {
         // 1) Press the mic button through Accessibility: no window switching.
         if pressMeetMicButton(browser: browser) {
             log("Toggled the Meet mic in \(browser).")
+            // Meet restarts its mic stream when muted/unmuted; once it settles, make
+            // Hushbud the latest mic user again so the next press still comes here.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                reassertGestureTarget(reason: "Meet changed its mic state.")
+            }
             return
         }
 
@@ -412,6 +428,12 @@ func readAudioProperty<T>(_ object: AudioObjectID, _ selector: AudioObjectProper
 /// Whether another process is capturing audio input right now.
 /// Returns nil when the system cannot tell (macOS earlier than 14.2).
 func otherProcessIsCapturingInput() -> Bool? {
+    capturingProcesses().map { !$0.isEmpty }
+}
+
+/// PIDs of the other processes capturing audio input right now.
+/// Returns nil when the system cannot tell (macOS earlier than 14.2).
+func capturingProcesses() -> Set<pid_t>? {
     guard #available(macOS 14.2, *) else { return nil }
     let system = AudioObjectID(kAudioObjectSystemObject)
     var address = AudioObjectPropertyAddress(
@@ -423,12 +445,24 @@ func otherProcessIsCapturingInput() -> Bool? {
     var processes = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
     guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &processes) == noErr else { return nil }
 
-    return processes.contains { process in
+    var pids = Set<pid_t>()
+    for process in processes {
         let pid: pid_t = readAudioProperty(process, kAudioProcessPropertyPID, fallback: -1)
-        guard pid != myPID else { return false }
+        guard pid != myPID, pid > 0 else { continue }
         let capturing: UInt32 = readAudioProperty(process, kAudioProcessPropertyIsRunningInput, fallback: 0)
-        return capturing != 0
+        if capturing != 0 { pids.insert(pid) }
     }
+    return pids
+}
+
+/// macOS sends the AirPods gesture to the app that most recently started using
+/// the mic. Reopening Hushbud's mic makes it that app again.
+func reassertGestureTarget(reason: String) {
+    guard micIsOpen else { return }
+    log("\(reason) Reopening the mic so the AirPods gesture keeps coming to Hushbud.")
+    closeMic()
+    openMic()
+    registerMuteGestureHandler(exitOnFailure: false, quiet: true)
 }
 
 let pollInterval: TimeInterval = 2
@@ -441,8 +475,13 @@ var lastMeetTabResult = false
 /// Keeps the mic open while a call is going on. After a stem press the mic also
 /// stays open while a Meet tab exists, in case the browser releases the mic
 /// while muted (otherwise the next press could not unmute).
+var lastCapturingPIDs = Set<pid_t>()
+
 func updateMicState() {
-    guard let callDetected = otherProcessIsCapturingInput() else { return }
+    guard let capturing = capturingProcesses() else { return }
+    let newCapturers = capturing.subtracting(lastCapturingPIDs)
+    lastCapturingPIDs = capturing
+    let callDetected = !capturing.isEmpty
     var wanted = callDetected
     if !wanted, lastPressDate != nil {
         if Date().timeIntervalSince(lastMeetTabCheck) >= meetTabCheckInterval {
@@ -455,13 +494,20 @@ func updateMicState() {
 
     if wanted {
         idleSince = nil
-        if !micIsOpen { log("Call detected."); openMic() }
+        if !micIsOpen {
+            log("Call detected.")
+            setBrowserAccessibilityBoost(true)
+            openMic()
+        } else if !newCapturers.isEmpty {
+            reassertGestureTarget(reason: "Another app started using the mic.")
+        }
     } else if micIsOpen {
         let since = idleSince ?? Date()
         idleSince = since
         if Date().timeIntervalSince(since) >= closeAfterIdleSeconds {
             log("No call detected.")
             closeMic()
+            setBrowserAccessibilityBoost(false)
             idleSince = nil
         }
     }
@@ -469,7 +515,7 @@ func updateMicState() {
 
 // MARK: - AirPods gesture
 
-func registerMuteGestureHandler() {
+func registerMuteGestureHandler(exitOnFailure: Bool = true, quiet: Bool = false) {
     do {
         try AVAudioApplication.shared.setInputMuteStateChangeHandler { muted in
             DispatchQueue.main.async {
@@ -479,10 +525,10 @@ func registerMuteGestureHandler() {
             }
             return true
         }
-        log("Mute gesture handler registered.")
+        if !quiet { log("Mute gesture handler registered.") }
     } catch {
-        log("Could not register the mute gesture handler: \(error). Exiting.")
-        exit(1)
+        log("Could not register the mute gesture handler: \(error).\(exitOnFailure ? " Exiting." : "")")
+        if exitOnFailure { exit(1) }
     }
 }
 
