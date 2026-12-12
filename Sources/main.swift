@@ -229,8 +229,10 @@ func toggleMeet() {
             log("\(browser) did not come to the front in time; Cmd+D skipped so it cannot reach another app.")
             if previous?.bundleIdentifier != browser { restoreFocus(to: previous) }
             return
-        default:
+        case "no-meet-tab":
             continue
+        default:
+            return  // AppleScript error, already logged with a hint.
         }
     }
     log("No Google Meet tab found in: \(browsers.joined(separator: ", ")).")
