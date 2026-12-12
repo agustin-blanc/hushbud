@@ -146,7 +146,8 @@ final class Core {
 }
 
 /// Confirmation sounds, built from macOS's own Tink sound (played from the Mac,
-/// not bundled): Tink when unmuted, the same Tink one octave lower when muted.
+/// not bundled): Tink when unmuted, the same Tink played at half speed (one octave
+/// lower, crisp attack kept) when muted.
 /// On by default; turn off with
 ///   defaults write io.github.agustin-blanc.hushbud ConfirmationSounds -bool false
 /// (read on every toggle, so no restart is needed). Main thread only.
@@ -154,8 +155,9 @@ enum Sounds {
     static let unmutedSound: NSSound.Name = "Tink"
     static let fallbackMutedSound: NSSound.Name = "Bottle"
     static let tinkURL = URL(fileURLWithPath: "/System/Library/Sounds/Tink.aiff")
-    /// -1200 cents = one octave lower.
-    static let mutedPitchCents: Float = -1200
+    /// Playback rate for the muted sound: 0.5 = one octave lower, like a slowed-down
+    /// record. (A pitch shifter keeps the length but smears the attack.)
+    static let mutedRate: Float = 0.5
     static let settingKey = "ConfirmationSounds"
 
     static var enabled: Bool {
@@ -164,7 +166,7 @@ enum Sounds {
 
     private static let engine = AVAudioEngine()
     private static let player = AVAudioPlayerNode()
-    private static let pitch = AVAudioUnitTimePitch()
+    private static let varispeed = AVAudioUnitVarispeed()
     private static let tink: AVAudioFile? = try? AVAudioFile(forReading: tinkURL)
     private static var engineReady = false
     private static var plays = 0
@@ -178,16 +180,16 @@ enum Sounds {
         }
     }
 
-    /// Plays Tink an octave lower through a pitch shifter. The engine only runs
+    /// Plays Tink at half speed (an octave lower). The engine only runs
     /// while the sound plays, so no audio device is held between toggles.
     private static func playLowTink() -> Bool {
         guard let tink else { return false }
         if !engineReady {
             engine.attach(player)
-            engine.attach(pitch)
-            pitch.pitch = mutedPitchCents
-            engine.connect(player, to: pitch, format: tink.processingFormat)
-            engine.connect(pitch, to: engine.mainMixerNode, format: tink.processingFormat)
+            engine.attach(varispeed)
+            varispeed.rate = mutedRate
+            engine.connect(player, to: varispeed, format: tink.processingFormat)
+            engine.connect(varispeed, to: engine.mainMixerNode, format: tink.processingFormat)
             engineReady = true
         }
         do {
