@@ -152,6 +152,10 @@ final class MenuBar: NSObject {
     }
 
     @objc private func toggleBanner() {
+        if BannerGuard.isOn, !BannerGuard.hasPermission {
+            explainMicrophoneAccess(offerTurnOff: true)  // On, but macOS took the permission away.
+            return
+        }
         if BannerGuard.isOn {
             BannerGuard.isOn = false
             log("Hide macOS banner: off.")
@@ -166,21 +170,30 @@ final class MenuBar: NSObject {
                 log("Hide macOS banner: on.")
                 self.bannerGuard.refresh()
             } else {
-                self.explainMicrophoneAccess()
+                self.explainMicrophoneAccess(offerTurnOff: false)
             }
             self.rebuildMenu()
         }
     }
 
-    private func explainMicrophoneAccess() {
+    private func explainMicrophoneAccess(offerTurnOff: Bool) {
         let alert = NSAlert()
         alert.messageText = "Hushbud can't use the microphone"
         alert.informativeText = "To hide the macOS banner, allow Hushbud in System Settings › Privacy & Security › Microphone. Hushbud only opens the AirPods mic during Meet calls and throws the audio away."
         alert.addButton(withTitle: "Open System Settings")
         alert.addButton(withTitle: "Cancel")
+        if offerTurnOff { alert.addButton(withTitle: "Turn Off") }
         NSApp.activate()
-        if alert.runModal() == .alertFirstButtonReturn {
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
             NSWorkspace.shared.open(BannerGuard.microphoneSettingsURL)
+        case .alertThirdButtonReturn:
+            BannerGuard.isOn = false
+            log("Hide macOS banner: off.")
+            bannerGuard.refresh()
+            rebuildMenu()
+        default:
+            break
         }
     }
 

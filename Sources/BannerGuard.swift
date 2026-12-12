@@ -28,6 +28,9 @@ final class BannerGuard {
     private var device: AudioDeviceID = 0
     private var timer: Timer?
     private var handlerRegistered = false
+    /// After a failed start, don't retry the same mic for a while (no log spam).
+    private var failed: (device: AudioDeviceID, at: Date)?
+    static let retryDelay: TimeInterval = 30
 
     func update(inCall: Bool) {
         guard inCall != self.inCall else { return }
@@ -40,7 +43,9 @@ final class BannerGuard {
         let active = Self.isOn && inCall
         if active, timer == nil {
             // The mic Meet uses can change during a call: check every 2 s.
-            timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.reconcile() }
+            let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.reconcile() }
+            RunLoop.main.add(timer, forMode: .common)  // Keeps running while a menu is open.
+            self.timer = timer
         } else if !active {
             timer?.invalidate()
             timer = nil
@@ -52,20 +57,29 @@ final class BannerGuard {
         let target = Self.isOn && inCall && Self.hasPermission ? AudioDevices.bluetoothInputInUseByOthers() : nil
         if let engine, target == device, engine.isRunning { return }
         stop()
-        if let target { start(on: target) }
+        guard let target else { return }
+        if let failed, failed.device == target, Date().timeIntervalSince(failed.at) < Self.retryDelay { return }
+        if start(on: target) {
+            failed = nil
+        } else {
+            failed = (target, Date())
+        }
     }
 
-    private func start(on device: AudioDeviceID) {
+    private func start(on device: AudioDeviceID) -> Bool {
         registerMuteHandler()
         let engine = AVAudioEngine()
         let input = engine.inputNode
-        guard let unit = input.audioUnit else { return }
+        guard let unit = input.audioUnit else {
+            log("Banner guard: no audio unit for the mic.")
+            return false
+        }
         var id = device
         let status = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
                                           &id, UInt32(MemoryLayout<AudioDeviceID>.size))
         guard status == noErr else {
             log("Banner guard: could not pick the AirPods mic (\(status)).")
-            return
+            return false
         }
         input.installTap(onBus: 0, bufferSize: 4096, format: nil) { _, _ in }  // Audio is discarded.
         do {
@@ -73,11 +87,12 @@ final class BannerGuard {
         } catch {
             input.removeTap(onBus: 0)
             log("Banner guard: could not open the AirPods mic: \(error)")
-            return
+            return false
         }
         self.engine = engine
         self.device = device
         log("Banner guard: listening to the AirPods mic (audio discarded), so macOS skips its banner.")
+        return true
     }
 
     private func stop() {

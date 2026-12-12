@@ -1,6 +1,6 @@
 # Hushbud privacy policy
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 Hushbud (the Mac app and the Chrome extension) does not collect, store, sell or share any personal data.
 
@@ -15,7 +15,7 @@ Hushbud (the Mac app and the Chrome extension) does not collect, store, sell or 
 ## What the Mac app does
 
 - It reads the macOS system log lines that bluetoothd writes when an AirPods stem is pressed, only while a Meet call is on.
-- It does not use the microphone and never records audio.
+- By default it does not use the microphone. Only if the user turns on the optional "Hide macOS Banner" setting, during a Google Meet call, it opens the Bluetooth (AirPods) microphone that Meet is already using and discards the audio immediately, so macOS doesn't show its "Cannot Control Mic with AirPods" banner. Audio is never recorded, stored, analysed or sent anywhere.
 - It writes a local log file at `~/Library/Logs/Hushbud.log`. That file stays on the Mac.
 - It makes no network requests and contains no analytics or tracking.
 

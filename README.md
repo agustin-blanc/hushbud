@@ -70,7 +70,7 @@ Then do steps 2 and 3, loading the folder `~/Hushbud/extension`.
 
 ## Permissions
 
-None. Hushbud doesn't use the microphone, Accessibility or Automation. The Chrome extension only runs on `meet.google.com` and only asks for native messaging and scripting (to start working in Meet tabs that were already open).
+None by default. Hushbud doesn't use Accessibility or Automation, and it only uses the microphone if you turn on *Hide macOS Banner* (see below). The Chrome extension only runs on `meet.google.com` and only asks for native messaging and scripting (to start working in Meet tabs that were already open).
 
 ## Usage
 
@@ -87,7 +87,13 @@ The menu bar icon follows Meet, however you mute (AirPods, mouse or keyboard):
 | Slashed | In a call, muted. A press unmutes you. |
 | Outline with an x | Not connected to Chrome: Chrome is closed or the extension is missing. |
 
-Its menu turns the confirmation sounds and *Open at Login* on or off, opens the releases page (*Check for Updates…*) and this guide (*Help…*), and quits Hushbud.
+Its menu turns the confirmation sounds, *Open at Login* and *Hide macOS Banner* on or off, opens the releases page (*Check for Updates…*) and this guide (*Help…*), and quits Hushbud.
+
+### Hide the macOS banner (optional)
+
+On each press macOS plays a short "rejected" chime and shows a *Cannot Control Mic with AirPods* banner, because Chrome doesn't handle the AirPods mute gesture. Hushbud can't stop the chime, but it can hide the banner: turn on **Hide macOS Banner** in its menu (macOS 14.2 or later).
+
+How it works: macOS skips the banner when another app that handles the gesture is also using the mic. So during a Meet call, if Meet is already using your AirPods mic, Hushbud opens that same mic too and throws the audio away. It never opens a mic that Meet isn't using, so your AirPods' sound quality doesn't change. It needs microphone permission, and macOS may ask again after each Hushbud update (Homebrew builds it on your Mac). Hushbud then appears in the list of apps using the microphone during calls.
 
 Live log: `tail -f ~/Library/Logs/Hushbud.log`
 
@@ -115,7 +121,7 @@ Then remove the extension in `chrome://extensions`.
 
 ## Privacy
 
-- Hushbud doesn't use the microphone and never records audio.
+- Hushbud doesn't use the microphone unless you turn on *Hide macOS Banner*. Even then it only opens the mic Meet is already using, during Meet calls, and throws the audio away: nothing is recorded, stored or sent.
 - It reads only the system log lines that bluetoothd writes for AirPods mute presses.
 - No network access, no analytics. The extension sends the app two values only: whether a Meet call is on, and whether you're muted.
 

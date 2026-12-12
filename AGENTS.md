@@ -48,7 +48,7 @@ Then read `~/Library/Logs/Hushbud.log` (`tail -n 50`). A working setup logs, in 
 
 Simulate a press without AirPods during a call: `pkill -USR1 -x Hushbud`.
 
-Never suggest `sudo`, disabling SIP, or granting Accessibility, Microphone or Automation permissions: Hushbud needs none of them.
+Never suggest `sudo`, disabling SIP, or granting Accessibility or Automation permissions: Hushbud needs none of them. Microphone permission is only for the optional *Hide macOS Banner* setting (hides macOS's "Cannot Control Mic with AirPods" banner); suggest it only if the user wants that, and mention macOS may ask again after each update.
 
 ## Working on the code
 
@@ -64,6 +64,7 @@ Never suggest `sudo`, disabling SIP, or granting Accessibility, Microphone or Au
 | `Sources/Core.swift` | State, press filtering (debounce), toggle requests, confirmation sounds. Publishes the status to the menu bar. |
 | `Sources/MenuBar.swift` | Menu bar icon and menu; first-run "open at login" question. |
 | `Sources/LoginItem.swift` | Open at login: a LaunchAgent pointing at the stable app path. |
+| `Sources/BannerGuard.swift` | Optional *Hide macOS Banner*: during a call, records (and discards) from the Bluetooth mic another app already uses, with a mute handler registered, so macOS skips its banner. |
 | `Sources/PressWatcher.swift` | Runs and restarts `log stream`, detects press lines. |
 | `Sources/Bridge.swift` | Unix socket server the native host relays to. |
 | `Sources/NativeHost.swift` | Relay between Chrome (stdin/stdout) and the socket. |
@@ -75,7 +76,7 @@ Never suggest `sudo`, disabling SIP, or granting Accessibility, Microphone or Au
 
 - English only in code, comments, docs and commit messages.
 - No third-party dependencies, no network access, no analytics.
-- Keep the app free of macOS permission prompts (TCC) and of network access (*Check for Updates…* only opens the releases page in the browser).
+- No macOS permission prompts by default (TCC); the only exception is the opt-in *Hide macOS Banner* (microphone). No network access (*Check for Updates…* only opens the releases page in the browser).
 - Menu bar icons are template images in `Assets/MenuBar*.png` (18 pt plus @2x), drawn from the app icon's glyph.
 - Update `CHANGELOG.md` (Keep a Changelog) with every user-visible change. Version lives in `Info.plist` (app) and `extension/manifest.json` (extension).
 - If the extension ID changes, update `NativeHostManifest.extensionIDs` in `Sources/Install.swift`.

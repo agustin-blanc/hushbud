@@ -10,6 +10,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - Menu bar icon that follows Meet: outline (no call), filled (mic on), slashed (muted), outline with an x (not connected to Chrome).
 - Its menu: status, confirmation sounds on/off, Open at Login, Check for Updates… (opens the releases page; the app still never connects to the internet), Help…, Quit.
+- Optional *Hide macOS Banner* (off by default, macOS 14.2+): hides macOS's "Cannot Control Mic with AirPods" banner on each press. During a call it opens the AirPods mic Meet is already using and throws the audio away; needs microphone permission.
 - On first launch, Hushbud asks once whether to open at login. It uses a LaunchAgent pointing at the stable Homebrew path, so it survives `brew upgrade`. `brew services` keeps working and is shown in the menu.
 
 ### Changed
