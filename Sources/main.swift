@@ -539,21 +539,36 @@ func runAccessibilityProbe() {
     log("PROBE: start")
     let browsers = runningBrowsers()
     if browsers.isEmpty { log("PROBE: no supported browser is running.") }
+    log("PROBE: AXIsProcessTrusted = \(AXIsProcessTrusted())")
     for browser in browsers {
-        guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: browser).first?.processIdentifier
-        else { continue }
-        let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, 2.0)
-        if family(of: browser) == .chromium {
-            let enhanced = AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
-            let manual = AXUIElementSetAttributeValue(app, manualAccessibilityKey, kCFBooleanTrue)
-            log("PROBE \(browser): set AXEnhancedUserInterface -> \(enhanced.rawValue), AXManualAccessibility -> \(manual.rawValue) (0 = success)")
-        }
-        for attempt in 1...10 {
-            Thread.sleep(forTimeInterval: 0.5)
-            let (summary, found) = probeAccessibilityTree(app)
-            log("PROBE \(browser) attempt \(attempt): \(summary)")
-            if found { break }
+        let instances = NSRunningApplication.runningApplications(withBundleIdentifier: browser)
+        log("PROBE \(browser): \(instances.count) process(es): " + instances.map {
+            "pid \($0.processIdentifier) \($0.bundleURL?.path ?? "?") active=\($0.isActive) hidden=\($0.isHidden)"
+        }.joined(separator: "; "))
+        for instance in instances {
+            let pid = instance.processIdentifier
+            let app = AXUIElementCreateApplication(pid)
+            AXUIElementSetMessagingTimeout(app, 2.0)
+            var role: CFTypeRef?
+            var title: CFTypeRef?
+            var children: CFTypeRef?
+            var focused: CFTypeRef?
+            let roleErr = AXUIElementCopyAttributeValue(app, kAXRoleAttribute as CFString, &role)
+            _ = AXUIElementCopyAttributeValue(app, kAXTitleAttribute as CFString, &title)
+            let childErr = AXUIElementCopyAttributeValue(app, kAXChildrenAttribute as CFString, &children)
+            let focusErr = AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &focused)
+            log("PROBE pid \(pid): role=\(role as? String ?? "-") (err \(roleErr.rawValue)), title=\(title as? String ?? "-"), children=\((children as? [AXUIElement])?.count ?? -1) (err \(childErr.rawValue)), focusedWindow err \(focusErr.rawValue)")
+            if family(of: browser) == .chromium {
+                let enhanced = AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
+                let manual = AXUIElementSetAttributeValue(app, manualAccessibilityKey, kCFBooleanTrue)
+                log("PROBE pid \(pid): set AXEnhancedUserInterface -> \(enhanced.rawValue), AXManualAccessibility -> \(manual.rawValue) (0 = success)")
+            }
+            for attempt in 1...6 {
+                Thread.sleep(forTimeInterval: 0.5)
+                let (summary, found) = probeAccessibilityTree(app)
+                log("PROBE pid \(pid) attempt \(attempt): \(summary)")
+                if found { break }
+            }
         }
     }
     log("PROBE: done")
