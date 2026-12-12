@@ -9,6 +9,9 @@ enum NativeHost {
         Log.echo = .standardError  // stdout is the native messaging channel.
         Log.prefix = "[host] "
         signal(SIGPIPE, SIG_IGN)
+        // `pkill -USR1 -x Hushbud` (simulated press) also reaches this process, which
+        // shares the app's name; without this it would quit and drop the connection.
+        signal(SIGUSR1, SIG_IGN)
 
         let socketFD = UnixSocket.connectToApp()
         guard socketFD >= 0 else {
