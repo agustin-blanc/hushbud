@@ -15,8 +15,35 @@ enum PressFilter {
     }
 }
 
+/// What one connected extension (one Chrome profile) last reported.
+struct ExtensionReport: Equatable {
+    var inCall: Bool
+    var muted: Bool
+    var at: Date
+    /// When this profile's call started, while it is in a call.
+    var callSince: Date?
+}
+
+/// Picks the call Hushbud controls when several Chrome profiles have the
+/// extension. Pure, so it can be self-tested.
+enum CallPicker {
+    /// Among profiles in a call that reported recently, the one whose call
+    /// started last (the call you most likely just joined).
+    static func active(_ reports: [Int: ExtensionReport], now: Date, timeout: TimeInterval) -> Int? {
+        reports
+            .filter { $0.value.inCall && now.timeIntervalSince($0.value.at) <= timeout }
+            .max { a, b in
+                let (sinceA, sinceB) = (a.value.callSince ?? .distantPast, b.value.callSince ?? .distantPast)
+                return sinceA != sinceB ? sinceA < sinceB : a.key < b.key
+            }?
+            .key
+    }
+}
+
 /// Owns all state, on one serial queue. The extension is the source of truth for
 /// the call: it reports whether a Meet call is on and whether the mic is muted.
+/// Each Chrome profile with the extension is a separate connection; presses go
+/// only to the profile picked by CallPicker.
 final class Core {
     /// What the menu bar shows.
     struct Status: Equatable {
@@ -32,11 +59,14 @@ final class Core {
     private lazy var bridge = Bridge(queue: queue)
     private lazy var watcher = PressWatcher(queue: queue)
 
-    private var inCall = false
-    private var muted = false
-    private var lastStateAt = Date.distantPast
+    /// Latest report per connection (Chrome profile).
+    private var reports: [Int: ExtensionReport] = [:]
+    /// The connection whose Meet call presses toggle; nil when no call.
+    private var activeClient: Int?
+    private var inCall: Bool { activeClient != nil }
+    private var muted: Bool { activeClient.flatMap { reports[$0]?.muted } ?? false }
     private var lastAcceptedPress: Date?
-    private var pending: (id: String, sentAt: Date)?
+    private var pending: (id: String, sentAt: Date, client: Int)?
     private var heartbeat: DispatchSourceTimer?
 
     /// No state from the extension for this long means no call.
@@ -51,10 +81,10 @@ final class Core {
 
     func start() {
         queue.async { [self] in
-            bridge.onMessage = { [weak self] in self?.handle($0) }
-            bridge.onAllDisconnected = { [weak self] in
-                self?.setCall(false, reason: "extension disconnected")
-                self?.publishStatus()
+            bridge.onMessage = { [weak self] in self?.handle($1, from: $0) }
+            bridge.onDisconnected = { [weak self] client in
+                self?.reports[client] = nil
+                self?.updateCall(reason: "extension disconnected")
             }
             watcher.onPress = { [weak self] in self?.handlePress(source: "AirPods") }
             do {
@@ -81,19 +111,25 @@ final class Core {
 
     // MARK: Extension messages
 
-    private func handle(_ message: [String: Any]) {
+    private func handle(_ message: [String: Any], from client: Int) {
         switch message["type"] as? String {
         case "hello":
-            log("Extension \(message["ext"] as? String ?? "?") said hello.")
-            bridge.send(["type": "hello_ack", "v": 1, "app": AppInfo.version])
+            log("Extension \(message["ext"] as? String ?? "?") said hello (#\(client)).")
+            bridge.send(["type": "hello_ack", "v": 1, "app": AppInfo.version], to: client)
         case "state":
-            lastStateAt = Date()
-            let newMuted = message["muted"] as? Bool ?? false
-            if newMuted != muted, inCall { log("Meet mic is now \(newMuted ? "muted" : "on").") }
-            muted = newMuted
-            setCall(message["inCall"] as? Bool ?? false, reason: "extension")
+            let now = Date()
+            let previous = reports[client]
+            let callNow = message["inCall"] as? Bool ?? false
+            let mutedNow = message["muted"] as? Bool ?? false
+            if client == activeClient, callNow, mutedNow != previous?.muted {
+                log("Meet mic is now \(mutedNow ? "muted" : "on").")
+            }
+            reports[client] = ExtensionReport(
+                inCall: callNow, muted: mutedNow, at: now,
+                callSince: callNow ? (previous?.callSince ?? now) : nil)
+            updateCall(reason: "extension")
         case "toggled":
-            handleToggled(message)
+            handleToggled(message, from: client)
         default:
             log("Unknown message from the extension: \(message)")
         }
@@ -108,22 +144,29 @@ final class Core {
         DispatchQueue.main.async { [onStatusChange] in onStatusChange(status) }
     }
 
-    private func setCall(_ active: Bool, reason: String) {
-        guard active != inCall else { return }
-        inCall = active
-        log(active ? "Meet call detected." : "No Meet call (\(reason)).")
-        if active {
-            watcher.start()
-        } else {
-            watcher.stop()
-            pending = nil
+    /// Re-picks the controlled call from the reports and starts or stops the
+    /// press listener to match.
+    private func updateCall(reason: String) {
+        let wasInCall = inCall
+        let previous = activeClient
+        activeClient = CallPicker.active(reports, now: Date(), timeout: Self.stateTimeout)
+        if inCall != wasInCall {
+            log(inCall ? "Meet call detected." : "No Meet call (\(reason)).")
+            if inCall {
+                watcher.start()
+            } else {
+                watcher.stop()
+            }
+        } else if inCall, activeClient != previous {
+            log("Now controlling the Meet call in another Chrome profile (#\(activeClient ?? 0)).")
         }
+        if activeClient != previous { pending = nil }
         publishStatus()
     }
 
     private func checkHeartbeat() {
-        if inCall, Date().timeIntervalSince(lastStateAt) > Self.stateTimeout {
-            setCall(false, reason: "no news from the extension for \(Int(Self.stateTimeout)) s")
+        if inCall {
+            updateCall(reason: "no news from the extension for \(Int(Self.stateTimeout)) s")
         }
         if inCall, !watcher.isRunning, watcher.canRestart {
             log("The press listener stopped during the call; restarting it.")
@@ -139,7 +182,7 @@ final class Core {
 
     private func handlePress(source: String) {
         let now = Date()
-        guard inCall else {
+        guard let client = activeClient else {
             log("\(source) press ignored: no Meet call.")
             return
         }
@@ -149,21 +192,24 @@ final class Core {
         }
         lastAcceptedPress = now
         let id = String(UUID().uuidString.prefix(8))
-        pending = (id, now)
+        pending = (id, now, client)
         log("\(source) press: asking Meet to toggle the mic (\(id)).")
-        bridge.send(["type": "toggle", "id": id])
+        bridge.send(["type": "toggle", "id": id], to: client)
     }
 
-    private func handleToggled(_ message: [String: Any]) {
-        let id = message["id"] as? String
-        let pressAt = pending?.sentAt ?? Date()
-        if let pending, pending.id == id { self.pending = nil }
+    private func handleToggled(_ message: [String: Any], from client: Int) {
+        guard let pending, pending.id == message["id"] as? String, pending.client == client else {
+            log("Ignoring a late or unexpected toggle reply (#\(client)).")
+            return
+        }
+        let pressAt = pending.sentAt
+        self.pending = nil
         guard message["ok"] as? Bool == true else {
             log("Meet could not toggle the mic: \(message["err"] as? String ?? "unknown error").")
             return
         }
         let nowMuted = message["muted"] as? Bool ?? !muted
-        muted = nowMuted
+        reports[client]?.muted = nowMuted
         publishStatus()
         log("Meet mic \(nowMuted ? "muted" : "unmuted").")
         let delay = max(0, Self.soundDelay - Date().timeIntervalSince(pressAt))

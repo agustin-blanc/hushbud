@@ -6,6 +6,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+
+- Several Chrome profiles with the extension (for example personal and work): Hushbud now keeps each profile's state apart and sends presses only to the profile in the Meet call. Before, a profile without a call could make Hushbud think the call had ended, so presses got lost and the icon flickered.
+
 ## [0.3.0] - 2026-12-12
 
 ### Added

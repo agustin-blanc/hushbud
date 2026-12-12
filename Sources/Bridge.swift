@@ -1,25 +1,30 @@
 import Foundation
 
 /// The app side of the link to the Chrome extension: a user-only Unix socket that
-/// native-host shims connect to. Everything runs on the core queue.
+/// native-host shims connect to. Each Chrome profile with the extension makes its
+/// own connection, with its own number. Everything runs on the core queue.
 final class Bridge {
     private let queue: DispatchQueue
     private var listenFD: Int32 = -1
     private var acceptSource: DispatchSourceRead?
     private var clients: [Int32: Client] = [:]
+    private var nextClientID = 1
 
-    /// Called on the core queue for every message from the extension.
-    var onMessage: ([String: Any]) -> Void = { _ in }
-    /// Called on the core queue when the last extension connection closes.
-    var onAllDisconnected: () -> Void = {}
+    /// Called on the core queue for every message from an extension, with its
+    /// connection number.
+    var onMessage: (Int, [String: Any]) -> Void = { _, _ in }
+    /// Called on the core queue when a connection closes.
+    var onDisconnected: (Int) -> Void = { _ in }
 
     var hasClients: Bool { !clients.isEmpty }
 
     private final class Client {
+        let id: Int
         let fd: Int32
         let source: DispatchSourceRead
         var buffer = Data()
-        init(fd: Int32, source: DispatchSourceRead) {
+        init(id: Int, fd: Int32, source: DispatchSourceRead) {
+            self.id = id
             self.fd = fd
             self.source = source
         }
@@ -62,10 +67,11 @@ final class Bridge {
         log("Waiting for the Chrome extension on \(UnixSocket.path).")
     }
 
-    /// Sends a message to every connected extension (normally one).
-    func send(_ message: [String: Any]) {
-        guard let frame = Framing.encode(message) else { return }
-        for client in clients.values where !UnixSocket.writeAll(client.fd, frame) {
+    /// Sends a message to one connection.
+    func send(_ message: [String: Any], to id: Int) {
+        guard let client = clients.values.first(where: { $0.id == id }),
+              let frame = Framing.encode(message) else { return }
+        if !UnixSocket.writeAll(client.fd, frame) {
             drop(client, reason: "write failed")
         }
     }
@@ -78,7 +84,8 @@ final class Bridge {
             var on: Int32 = 1
             setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
             let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
-            let client = Client(fd: fd, source: source)
+            let client = Client(id: nextClientID, fd: fd, source: source)
+            nextClientID += 1
             source.setEventHandler { [weak self, weak client] in
                 guard let self, let client else { return }
                 self.read(from: client)
@@ -86,7 +93,7 @@ final class Bridge {
             source.setCancelHandler { close(fd) }
             clients[fd] = client
             source.resume()
-            log("Chrome extension connected.")
+            log("Chrome extension connected (#\(client.id)).")
         }
     }
 
@@ -103,14 +110,14 @@ final class Bridge {
             drop(client, reason: "invalid frame")
             return
         }
-        messages.forEach(onMessage)
+        for message in messages { onMessage(client.id, message) }
     }
 
     private func drop(_ client: Client, reason: String) {
         guard clients.removeValue(forKey: client.fd) != nil else { return }
         client.source.cancel()
-        log("Chrome extension disconnected (\(reason)).")
-        if clients.isEmpty { onAllDisconnected() }
+        log("Chrome extension disconnected (#\(client.id), \(reason)).")
+        onDisconnected(client.id)
     }
 }
 

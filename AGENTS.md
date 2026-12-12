@@ -44,6 +44,7 @@ Then read `~/Library/Logs/Hushbud.log` (`tail -n 50`). A working setup logs, in 
 | `not an administrator` | The macOS account must be an administrator. |
 | `press ignored: no Meet call` | Reload the Meet tab. |
 | Presses never show up | Run `log stream --predicate 'process == "bluetoothd" AND eventMessage CONTAINS "Software Mute"'` and press the stem. No output means macOS stopped logging it; open an issue. |
+| Several Chrome profiles | Supported: each profile is its own connection (`#1`, `#2` in the log); presses go to the profile whose Meet call started last. |
 | Managed (work) Mac | IT policy may block native messaging hosts (`NativeMessagingAllowlist`). Nothing to fix locally. |
 
 Simulate a press without AirPods during a call: `pkill -USR1 -x Hushbud`.

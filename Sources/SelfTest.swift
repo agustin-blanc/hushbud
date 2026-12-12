@@ -44,6 +44,21 @@ enum SelfTest {
         check(NativeHostManifest.stableExecutablePath("/Users/x/Applications/Hushbud.app/Contents/MacOS/Hushbud")
               == "/Users/x/Applications/Hushbud.app/Contents/MacOS/Hushbud", "install: other paths unchanged")
 
+        // Several Chrome profiles.
+        func report(_ inCall: Bool, at: TimeInterval = 0, since: TimeInterval = -60) -> ExtensionReport {
+            ExtensionReport(inCall: inCall, muted: false, at: now.addingTimeInterval(at),
+                            callSince: inCall ? now.addingTimeInterval(since) : nil)
+        }
+        func pick(_ reports: [Int: ExtensionReport]) -> Int? {
+            CallPicker.active(reports, now: now, timeout: Core.stateTimeout)
+        }
+        check(pick([:]) == nil, "profiles: none connected -> no call")
+        check(pick([1: report(true), 2: report(false)]) == 1, "profiles: the one in a call wins over one without")
+        check(pick([1: report(false), 2: report(true)]) == 2, "profiles: order doesn't matter")
+        check(pick([1: report(true, since: -300), 2: report(true, since: -10)]) == 2,
+              "profiles: both in a call -> the call that started last")
+        check(pick([1: report(true, at: -20)]) == nil, "profiles: a silent profile doesn't count")
+
         // Menu bar icon.
         check(MenuBarState(Core.Status()) == .notConnected, "menu bar: no extension -> not connected")
         check(MenuBarState(Core.Status(extensionConnected: true)) == .noCall, "menu bar: extension, no call -> no call")
