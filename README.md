@@ -10,7 +10,7 @@ Mute and unmute **Google Meet** in Chrome by pressing your **AirPods** stem (or 
 
 On macOS, pressing the stem during a Meet call only plays a "rejected" chime: macOS does not hand the AirPods mute gesture to browsers, and on recent versions not to any third-party app either. It still records each press in the system log. Hushbud has two parts:
 
-- **Hushbud app** (native Swift, about 1 MB, no Dock icon). During a Meet call it follows the system log for AirPods presses and asks the extension to toggle the mic. It then plays macOS's Tink sound: as is when unmuted, one octave lower when muted.
+- **Hushbud app** (native Swift, about 1 MB, lives in the menu bar). During a Meet call it follows the system log for AirPods presses and asks the extension to toggle the mic. It then plays macOS's Tink sound: as is when unmuted, one octave lower when muted.
 - **Hushbud Chrome extension.** It clicks Meet's own mic button, so Meet always shows the real state, and tells the app whether a call is on and whether you're muted. Your windows don't move and the keyboard focus doesn't matter.
 
 They talk through Chrome's native messaging, which only lets the Hushbud extension reach the app. No network ports are opened.
@@ -26,16 +26,18 @@ They talk through Chrome's native messaging, which only lets the Hushbud extensi
 
 Hushbud has **two parts and you need both**: the Mac app and the Chrome extension. The app alone does nothing.
 
-### 1. Install and start the app
+### 1. Install and open the app
 
 In Terminal:
 
 ```bash
 brew install agustin-blanc/tap/hushbud
-brew services start hushbud      # starts now and at every login
+open "$(brew --prefix)/opt/hushbud/Hushbud.app"
 ```
 
-Homebrew builds Hushbud from source; it needs the Command Line Tools (`xcode-select --install`). Hushbud registers itself with Chrome when it starts.
+Hushbud appears in the menu bar and asks once whether to open at login: choose **Open at Login**. It registers itself with Chrome when it starts.
+
+Homebrew builds Hushbud from source; it needs the Command Line Tools (`xcode-select --install`). Already using `brew services start hushbud`? That keeps working; the menu then shows *Open at Login (brew services)*.
 
 ### 2. Add the Chrome extension
 
@@ -61,45 +63,52 @@ Nothing happens? See [Troubleshooting](#troubleshooting).
 ```bash
 git clone https://github.com/agustin-blanc/hushbud.git ~/Hushbud
 cd ~/Hushbud
-bash install.sh                 # app in ~/Applications
-bash autostart.sh on            # optional: start at login
+bash install.sh                 # app in ~/Applications, opens it
 ```
 
 Then do steps 2 and 3, loading the folder `~/Hushbud/extension`.
 
 ## Permissions
 
-None. Hushbud doesn't use the microphone, Accessibility or Automation. The Chrome extension only runs on `meet.google.com` and only asks for native messaging.
+None. Hushbud doesn't use the microphone, Accessibility or Automation. The Chrome extension only runs on `meet.google.com` and only asks for native messaging and scripting (to start working in Meet tabs that were already open).
 
 ## Usage
 
 Join a Google Meet call in Chrome and press the stem. Meet mutes or unmutes. You hear macOS's own chime, then about 0.4 s later a low Tink (muted) or a normal Tink (unmuted).
 
+The menu bar icon follows Meet, however you mute (AirPods, mouse or keyboard):
+
+![Menu bar icons: no Meet call, mic on, muted, not connected to Chrome](store/menu-bar-icons.png)
+
+| Icon | Meaning |
+| --- | --- |
+| Outline | Running, no Meet call. |
+| Filled | In a call, mic on. A press mutes you. |
+| Slashed | In a call, muted. A press unmutes you. |
+| Outline with an x | Not connected to Chrome: Chrome is closed or the extension is missing. |
+
+Its menu turns the confirmation sounds and *Open at Login* on or off, opens the releases page (*Check for Updates…*) and this guide (*Help…*), and quits Hushbud.
+
 Live log: `tail -f ~/Library/Logs/Hushbud.log`
 
 Test without AirPods during a call: `pkill -USR1 -x Hushbud` simulates a press.
 
-Confirmation sounds are on by default. To turn them off (or back on), no restart needed:
-
-```bash
-defaults write io.github.agustin-blanc.hushbud ConfirmationSounds -bool false   # off
-defaults write io.github.agustin-blanc.hushbud ConfirmationSounds -bool true    # on
-```
-
 ## Update
 
 ```bash
-brew upgrade hushbud && brew services restart hushbud     # Homebrew
-cd ~/Hushbud && git pull && bash install.sh                # from source
+brew upgrade hushbud && pkill -x Hushbud; open "$(brew --prefix)/opt/hushbud/Hushbud.app"   # Homebrew
+cd ~/Hushbud && git pull && bash install.sh                                                  # from source
 ```
+
+*Check for Updates…* in the menu shows the latest version. Hushbud itself never connects to the internet.
 
 After an update, click the reload icon of the extension in `chrome://extensions`.
 
 ## Uninstall
 
 ```bash
-brew services stop hushbud && /opt/homebrew/opt/hushbud/Hushbud.app/Contents/MacOS/Hushbud --uninstall && brew uninstall hushbud   # Homebrew
-bash uninstall.sh                                                                                                                       # from source
+brew services stop hushbud 2>/dev/null; pkill -x Hushbud; "$(brew --prefix)/opt/hushbud/Hushbud.app/Contents/MacOS/Hushbud" --uninstall && brew uninstall hushbud   # Homebrew
+bash uninstall.sh                                                                                                                                                # from source
 ```
 
 Then remove the extension in `chrome://extensions`.
@@ -116,7 +125,7 @@ Check the log first: `tail -n 50 ~/Library/Logs/Hushbud.log`. A working setup sh
 
 - **"not an administrator".** Reading the system log needs an administrator account.
 - **"Chrome extension connected" never appears.** The extension is missing or can't reach the app.
-  - Is the app running? Run `brew services start hushbud`.
+  - Is the app running? Its icon should be in the menu bar (on a MacBook with a notch, a full menu bar can hide it). If not, open it: `open "$(brew --prefix)/opt/hushbud/Hushbud.app"`.
   - Is the extension loaded? Open `chrome://extensions`: Hushbud must be there and turned on. If it shows an error, click **Remove** and load it again (step 2 above). Then reload the Meet tab.
   - On a managed Mac, IT may block Chrome native messaging hosts.
 - **"press ignored: no Meet call".** Reload the Meet tab so the extension can see it.

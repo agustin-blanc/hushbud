@@ -6,8 +6,16 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Menu bar icon that follows Meet: outline (no call), filled (mic on), slashed (muted), outline with an x (not connected to Chrome).
+- Its menu: status, confirmation sounds on/off, Open at Login, Check for Updates… (opens the releases page; the app still never connects to the internet), Help…, Quit.
+- On first launch, Hushbud asks once whether to open at login. It uses a LaunchAgent pointing at the stable Homebrew path, so it survives `brew upgrade`. `brew services` keeps working and is shown in the menu.
+
 ### Changed
 
+- Install: open the app (`open "$(brew --prefix)/opt/hushbud/Hushbud.app"`) instead of `brew services start hushbud`.
+- `Hushbud --uninstall` also removes the open-at-login entry; `uninstall.sh` also removes the settings.
 - Extension 0.2.1: named "Hushbud: Mute Google Meet with AirPods" so it is easier to find in the Chrome Web Store, with a clearer summary.
 - Clearer install steps in the README, with a check that it works, and an `AGENTS.md` with setup, troubleshooting and contributor notes for AI agents and humans.
 

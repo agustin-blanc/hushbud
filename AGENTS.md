@@ -6,7 +6,7 @@ Guidance for AI coding agents (and humans) working on Hushbud, or helping someon
 
 A macOS utility that mutes and unmutes Google Meet in Chrome when the user presses their AirPods stem. Two parts, **both required**:
 
-- **App** (`Sources/`, Swift, macOS 14+): a background app with no Dock icon. During a Meet call it follows the system log (`log stream`) for bluetoothd's "Received Software Mute" line, which macOS writes for every press.
+- **App** (`Sources/`, Swift, macOS 14+): a menu bar app with no Dock icon. Its icon shows the state (no call, mic on, muted, not connected to Chrome). During a Meet call it follows the system log (`log stream`) for bluetoothd's "Received Software Mute" line, which macOS writes for every press.
 - **Chrome extension** (`extension/`, Manifest V3): clicks Meet's own mic button and reports whether a call is on and whether the mic is muted.
 
 They talk through Chrome native messaging. The app binary also acts as the native messaging host: Chrome launches it with a `chrome-extension://` argument, and in that mode it only relays bytes to the running app over a Unix socket (`~/Library/Application Support/Hushbud/hushbud.sock`).
@@ -16,16 +16,18 @@ They talk through Chrome native messaging. The app binary also acts as the nativ
 Walk through these in order and confirm each one before moving on. Most failed setups skipped step 3.
 
 1. **Requirements.** macOS 14 or later, an administrator account (needed to read the system log), Google Chrome, and AirPods 3rd gen or later, any AirPods Pro, or AirPods Max.
-2. **App.** `brew install agustin-blanc/tap/hushbud`, then `brew services start hushbud`.
+2. **App.** `brew install agustin-blanc/tap/hushbud`, then `open "$(brew --prefix)/opt/hushbud/Hushbud.app"`. It appears in the menu bar and asks once to open at login: answer **Open at Login**. (`brew services start hushbud` also works.)
 3. **Extension.** Until it is on the Chrome Web Store:
    - `echo -n "$(brew --prefix)/opt/hushbud/extension" | pbcopy`
    - In Chrome: `chrome://extensions`, turn on Developer mode, click **Load unpacked**, press `Cmd+Shift+G`, paste, click **Open**.
    - Reload any open Meet tab.
-4. **Check.** Join a call (for example at https://meet.new), press the stem. Meet's mic button switches and a Tink plays.
+4. **Check.** Join a call (for example at https://meet.new). The menu bar icon turns filled. Press the stem: Meet's mic button switches, the icon gets a slash and a Tink plays.
 
 ### Diagnosing
 
-Read `~/Library/Logs/Hushbud.log` (`tail -n 50`). A working setup logs, in order:
+Start with the menu bar icon: an outline with an x means the app can't reach the extension (Chrome closed, or extension missing or off). No icon at all means the app isn't running (or a MacBook notch hides it).
+
+Then read `~/Library/Logs/Hushbud.log` (`tail -n 50`). A working setup logs, in order:
 
 | Log line | Means |
 | --- | --- |
@@ -36,7 +38,8 @@ Read `~/Library/Logs/Hushbud.log` (`tail -n 50`). A working setup logs, in order
 
 | Symptom | Fix |
 | --- | --- |
-| No `Chrome extension connected` | Extension not loaded or turned off. Reload it in `chrome://extensions` (remove and load again if it shows an error), reload the Meet tab. Check the app is running: `brew services list`. |
+| No `Chrome extension connected` | Extension not loaded or turned off. Reload it in `chrome://extensions` (remove and load again if it shows an error), reload the Meet tab. Check the app is running (menu bar icon, or `pgrep -x Hushbud`). |
+| App still the old version after `brew upgrade` | Quit it from the menu and open it again: `pkill -x Hushbud; open "$(brew --prefix)/opt/hushbud/Hushbud.app"`. |
 | Extension stops after `brew upgrade` | Chrome stored the old version's path. Remove and load the extension again from `$(brew --prefix)/opt/hushbud/extension`. |
 | `not an administrator` | The macOS account must be an administrator. |
 | `press ignored: no Meet call` | Reload the Meet tab. |
@@ -58,7 +61,9 @@ Never suggest `sudo`, disabling SIP, or granting Accessibility, Microphone or Au
 | File | Role |
 | --- | --- |
 | `Sources/main.swift` | Entry point: native host mode, `--selftest`, `--uninstall`, or the app. |
-| `Sources/Core.swift` | State, press filtering (debounce), toggle requests, confirmation sounds. |
+| `Sources/Core.swift` | State, press filtering (debounce), toggle requests, confirmation sounds. Publishes the status to the menu bar. |
+| `Sources/MenuBar.swift` | Menu bar icon and menu; first-run "open at login" question. |
+| `Sources/LoginItem.swift` | Open at login: a LaunchAgent pointing at the stable app path. |
 | `Sources/PressWatcher.swift` | Runs and restarts `log stream`, detects press lines. |
 | `Sources/Bridge.swift` | Unix socket server the native host relays to. |
 | `Sources/NativeHost.swift` | Relay between Chrome (stdin/stdout) and the socket. |
@@ -70,7 +75,8 @@ Never suggest `sudo`, disabling SIP, or granting Accessibility, Microphone or Au
 
 - English only in code, comments, docs and commit messages.
 - No third-party dependencies, no network access, no analytics.
-- Keep the app free of macOS permission prompts (TCC).
+- Keep the app free of macOS permission prompts (TCC) and of network access (*Check for Updates…* only opens the releases page in the browser).
+- Menu bar icons are template images in `Assets/MenuBar*.png` (18 pt plus @2x), drawn from the app icon's glyph.
 - Update `CHANGELOG.md` (Keep a Changelog) with every user-visible change. Version lives in `Info.plist` (app) and `extension/manifest.json` (extension).
 - If the extension ID changes, update `NativeHostManifest.extensionIDs` in `Sources/Install.swift`.
 - The Homebrew formula lives in [agustin-blanc/homebrew-tap](https://github.com/agustin-blanc/homebrew-tap); a release needs its `url` and `sha256` updated.
