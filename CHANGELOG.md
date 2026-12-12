@@ -8,8 +8,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [0.3.1] - 2026-12-12
 
+### Changed
+
+- CI uses `actions/checkout@v7` and `actions/upload-artifact@v7` (Node 24).
+
 ### Fixed
 
+- Building from source (`install.sh`) on a Mac whose Command Line Tools include a newer macOS SDK than their compiler supports: `build.sh` now uses the SDK that matches the running macOS.
 - Several Chrome profiles with the extension (for example personal and work): Hushbud now keeps each profile's state apart and sends presses only to the profile in the Meet call. Before, a profile without a call could make Hushbud think the call had ended, so presses got lost and the icon flickered.
 
 ## [0.3.0] - 2026-12-12

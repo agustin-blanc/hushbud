@@ -11,7 +11,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Lint Info.plist and extension manifest
         run: |
@@ -33,7 +33,7 @@ jobs:
         run: codesign --verify --verbose build/Hushbud.app
 
       - name: Upload extension zip
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hushbud-extension
           path: build/hushbud-extension.zip

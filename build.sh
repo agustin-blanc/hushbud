@@ -10,7 +10,15 @@ fi
 if ! xcode-select -p >/dev/null 2>&1 || ! command -v swiftc >/dev/null; then
   echo "Command Line Tools are missing. Install them with:  xcode-select --install"; exit 1
 fi
-echo "macOS $VERSION · $(swiftc --version 2>&1 | head -1)"
+# Use the SDK that matches this macOS. Some Command Line Tools also ship a newer
+# SDK than their compiler supports ("this SDK is not supported by the compiler"),
+# and swiftc picks the newest one by default. Homebrew sets SDKROOT itself.
+if [[ -z "${SDKROOT:-}" ]]; then
+  SDK_DIR=$(dirname "$(xcrun --sdk macosx --show-sdk-path 2>/dev/null || echo /nonexistent/x)")
+  MATCH=$(ls -d "$SDK_DIR"/MacOSX"${VERSION%%.*}"*.sdk 2>/dev/null | tail -1 || true)
+  if [[ -n "$MATCH" ]]; then export SDKROOT="$MATCH"; fi
+fi
+echo "macOS $VERSION · $(swiftc --version 2>&1 | head -1) · SDK ${SDKROOT:-default}"
 
 APP=build/Hushbud.app
 rm -rf "$APP"
