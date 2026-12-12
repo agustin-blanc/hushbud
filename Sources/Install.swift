@@ -10,8 +10,12 @@ enum AppInfo {
 /// (and fixes the file if the app moved).
 enum NativeHostManifest {
     static let hostName = "io.github.agustin_blanc.hushbud"
-    /// Fixed by the "key" in extension/manifest.json.
-    static let extensionID = "gagecndfnkflgmedncohmjocdfplnepj"
+    /// Extensions allowed to connect: the Chrome Web Store build, and the unpacked
+    /// build whose ID is fixed by the "key" in extension/manifest.json.
+    static let extensionIDs = [
+        "cigjdpdhaegbgcglpafncacgooejapjg", // Chrome Web Store
+        "gagecndfnkflgmedncohmjocdfplnepj", // unpacked (development)
+    ]
 
     static let chromeHostsDirectory = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/Google/Chrome/NativeMessagingHosts")
@@ -23,7 +27,7 @@ enum NativeHostManifest {
             "description": "Hushbud: mute Google Meet with your AirPods",
             "path": stableExecutablePath(Bundle.main.executablePath ?? CommandLine.arguments[0]),
             "type": "stdio",
-            "allowed_origins": ["chrome-extension://\(extensionID)/"],
+            "allowed_origins": extensionIDs.map { "chrome-extension://\($0)/" },
         ]
         do {
             let data = try JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys])

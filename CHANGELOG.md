@@ -6,8 +6,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-12
+
 ### Added
 
+- The app accepts the Chrome Web Store build of the extension, as well as the unpacked one.
 - App and extension icon (white earbud on a pink-to-violet macOS-style square).
 - Chrome Web Store materials: `store/` (listing texts, screenshot, promo tile) and `PRIVACY.md`. `build.sh` now packages a store-ready zip without the manifest `key`.
 
@@ -43,6 +46,7 @@ Hushbud 0.2 is a redesign, after testing 0.1 on a real Mac showed that macOS rej
 - Install, launch-at-login (LaunchAgent) and uninstall scripts.
 - CI build on GitHub Actions.
 
-[Unreleased]: https://github.com/agustin-blanc/hushbud/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/agustin-blanc/hushbud/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/agustin-blanc/hushbud/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/agustin-blanc/hushbud/releases/tag/v0.2.0
 [0.1.0]: https://github.com/agustin-blanc/hushbud/releases/tag/v0.1.0
