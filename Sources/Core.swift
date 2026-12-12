@@ -1,4 +1,5 @@
 import AppKit
+import AVFAudio
 
 /// Decides whether a press should toggle Meet. Pure, so it can be self-tested.
 enum PressFilter {
@@ -144,21 +145,69 @@ final class Core {
     }
 }
 
-/// Confirmation sounds: macOS's own system sounds, played from the Mac (not bundled).
+/// Confirmation sounds, built from macOS's own Tink sound (played from the Mac,
+/// not bundled): Tink when unmuted, the same Tink one octave lower when muted.
 /// On by default; turn off with
 ///   defaults write io.github.agustin-blanc.hushbud ConfirmationSounds -bool false
-/// (read on every toggle, so no restart is needed).
+/// (read on every toggle, so no restart is needed). Main thread only.
 enum Sounds {
-    static let mutedSound: NSSound.Name = "Bottle"
     static let unmutedSound: NSSound.Name = "Tink"
+    static let fallbackMutedSound: NSSound.Name = "Bottle"
+    static let tinkURL = URL(fileURLWithPath: "/System/Library/Sounds/Tink.aiff")
+    /// -1200 cents = one octave lower.
+    static let mutedPitchCents: Float = -1200
     static let settingKey = "ConfirmationSounds"
 
     static var enabled: Bool {
         UserDefaults.standard.object(forKey: settingKey) as? Bool ?? true
     }
 
+    private static let engine = AVAudioEngine()
+    private static let player = AVAudioPlayerNode()
+    private static let pitch = AVAudioUnitTimePitch()
+    private static let tink: AVAudioFile? = try? AVAudioFile(forReading: tinkURL)
+    private static var engineReady = false
+    private static var plays = 0
+
     static func play(muted: Bool) {
         guard enabled else { return }
-        NSSound(named: muted ? mutedSound : unmutedSound)?.play()
+        if muted {
+            if !playLowTink() { NSSound(named: fallbackMutedSound)?.play() }
+        } else {
+            NSSound(named: unmutedSound)?.play()
+        }
+    }
+
+    /// Plays Tink an octave lower through a pitch shifter. The engine only runs
+    /// while the sound plays, so no audio device is held between toggles.
+    private static func playLowTink() -> Bool {
+        guard let tink else { return false }
+        if !engineReady {
+            engine.attach(player)
+            engine.attach(pitch)
+            pitch.pitch = mutedPitchCents
+            engine.connect(player, to: pitch, format: tink.processingFormat)
+            engine.connect(pitch, to: engine.mainMixerNode, format: tink.processingFormat)
+            engineReady = true
+        }
+        do {
+            if !engine.isRunning { try engine.start() }
+        } catch {
+            log("Could not play the muted sound: \(error)")
+            return false
+        }
+        plays += 1
+        let thisPlay = plays
+        player.stop()
+        player.scheduleFile(tink, at: nil) {
+            // Called when the last samples are queued: give them time to be heard.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                guard thisPlay == plays else { return }  // A newer sound is playing.
+                player.stop()
+                engine.stop()
+            }
+        }
+        player.play()
+        return true
     }
 }
