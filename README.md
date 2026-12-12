@@ -1,5 +1,7 @@
 # Hushbud
 
+![Hushbud: mute Google Meet with your AirPods](store/social-preview-1280x640.png)
+
 Mute and unmute **Google Meet** in Chrome by pressing your **AirPods** stem (or the Digital Crown on AirPods Max), just like on iPhone. Free, local, lightweight.
 
 > **Not affiliated with, endorsed by, or sponsored by Google or Apple.** Google Meet and Google Chrome are trademarks of Google LLC. AirPods and macOS are trademarks of Apple Inc.
