@@ -1,0 +1,76 @@
+# AGENTS.md
+
+Guidance for AI coding agents (and humans) working on Hushbud, or helping someone install it.
+
+## What Hushbud is
+
+A macOS utility that mutes and unmutes Google Meet in Chrome when the user presses their AirPods stem. Two parts, **both required**:
+
+- **App** (`Sources/`, Swift, macOS 14+): a background app with no Dock icon. During a Meet call it follows the system log (`log stream`) for bluetoothd's "Received Software Mute" line, which macOS writes for every press.
+- **Chrome extension** (`extension/`, Manifest V3): clicks Meet's own mic button and reports whether a call is on and whether the mic is muted.
+
+They talk through Chrome native messaging. The app binary also acts as the native messaging host: Chrome launches it with a `chrome-extension://` argument, and in that mode it only relays bytes to the running app over a Unix socket (`~/Library/Application Support/Hushbud/hushbud.sock`).
+
+## Helping a user install it
+
+Walk through these in order and confirm each one before moving on. Most failed setups skipped step 3.
+
+1. **Requirements.** macOS 14 or later, an administrator account (needed to read the system log), Google Chrome, and AirPods 3rd gen or later, any AirPods Pro, or AirPods Max.
+2. **App.** `brew install agustin-blanc/tap/hushbud`, then `brew services start hushbud`.
+3. **Extension.** Until it is on the Chrome Web Store:
+   - `echo -n "$(brew --prefix)/opt/hushbud/extension" | pbcopy`
+   - In Chrome: `chrome://extensions`, turn on Developer mode, click **Load unpacked**, press `Cmd+Shift+G`, paste, click **Open**.
+   - Reload any open Meet tab.
+4. **Check.** Join a call (for example at https://meet.new), press the stem. Meet's mic button switches and a Tink plays.
+
+### Diagnosing
+
+Read `~/Library/Logs/Hushbud.log` (`tail -n 50`). A working setup logs, in order:
+
+| Log line | Means |
+| --- | --- |
+| `Registered with Chrome` | The app wrote the native messaging host manifest (only when it was missing or out of date). |
+| `Chrome extension connected` | The extension reached the app. |
+| `Meet call detected` | A Meet tab reported an active call. |
+| `Listening for AirPods presses` | The app is following the system log. |
+
+| Symptom | Fix |
+| --- | --- |
+| No `Chrome extension connected` | Extension not loaded or turned off. Reload it in `chrome://extensions` (remove and load again if it shows an error), reload the Meet tab. Check the app is running: `brew services list`. |
+| Extension stops after `brew upgrade` | Chrome stored the old version's path. Remove and load the extension again from `$(brew --prefix)/opt/hushbud/extension`. |
+| `not an administrator` | The macOS account must be an administrator. |
+| `press ignored: no Meet call` | Reload the Meet tab. |
+| Presses never show up | Run `log stream --predicate 'process == "bluetoothd" AND eventMessage CONTAINS "Software Mute"'` and press the stem. No output means macOS stopped logging it; open an issue. |
+| Managed (work) Mac | IT policy may block native messaging hosts (`NativeMessagingAllowlist`). Nothing to fix locally. |
+
+Simulate a press without AirPods during a call: `pkill -USR1 -x Hushbud`.
+
+Never suggest `sudo`, disabling SIP, or granting Accessibility, Microphone or Automation permissions: Hushbud needs none of them.
+
+## Working on the code
+
+- **Build:** `bash build.sh` (needs Xcode Command Line Tools). Output: `build/Hushbud.app` and `build/hushbud-extension.zip` (the Chrome Web Store upload, without the manifest `key`).
+- **Tests:** `build/Hushbud.app/Contents/MacOS/Hushbud --selftest`. CI (`.github/workflows/build.yml`) builds, runs the self-test and checks the plist, manifest, shell and JavaScript syntax on every push.
+- **Run locally:** `bash install.sh` installs to `~/Applications`; logs go to `~/Library/Logs/Hushbud.log`.
+
+### Layout
+
+| File | Role |
+| --- | --- |
+| `Sources/main.swift` | Entry point: native host mode, `--selftest`, `--uninstall`, or the app. |
+| `Sources/Core.swift` | State, press filtering (debounce), toggle requests, confirmation sounds. |
+| `Sources/PressWatcher.swift` | Runs and restarts `log stream`, detects press lines. |
+| `Sources/Bridge.swift` | Unix socket server the native host relays to. |
+| `Sources/NativeHost.swift` | Relay between Chrome (stdin/stdout) and the socket. |
+| `Sources/Install.swift` | Writes Chrome's native messaging host manifest, including the allowed extension IDs. |
+| `extension/background.js` | Native port, tracks Meet tabs, forwards toggles. |
+| `extension/content.js` | Finds and clicks Meet's mic button, reports state. |
+
+### Conventions
+
+- English only in code, comments, docs and commit messages.
+- No third-party dependencies, no network access, no analytics.
+- Keep the app free of macOS permission prompts (TCC).
+- Update `CHANGELOG.md` (Keep a Changelog) with every user-visible change. Version lives in `Info.plist` (app) and `extension/manifest.json` (extension).
+- If the extension ID changes, update `NativeHostManifest.extensionIDs` in `Sources/Install.swift`.
+- The Homebrew formula lives in [agustin-blanc/homebrew-tap](https://github.com/agustin-blanc/homebrew-tap); a release needs its `url` and `sha256` updated.
