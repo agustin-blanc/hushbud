@@ -32,7 +32,7 @@ final class Core {
     static let stateTimeout: TimeInterval = 10
     /// Gap between a press and its confirmation sound, so it doesn't overlap the
     /// chime macOS plays when it rejects the gesture.
-    static let soundDelay: TimeInterval = 0.3
+    static let soundDelay: TimeInterval = 0.7
 
     func start() {
         queue.async { [self] in
@@ -146,8 +146,8 @@ final class Core {
 
 /// Confirmation sounds: macOS's own system sounds, played from the Mac (not bundled).
 enum Sounds {
-    static let mutedSound: NSSound.Name = "Bottle"
-    static let unmutedSound: NSSound.Name = "Tink"
+    static let mutedSound: NSSound.Name = "Purr"
+    static let unmutedSound: NSSound.Name = "Pop"
 
     static func play(muted: Bool) {
         NSSound(named: muted ? mutedSound : unmutedSound)?.play()

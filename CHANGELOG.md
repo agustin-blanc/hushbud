@@ -12,7 +12,7 @@ Hushbud 0.2 is a redesign, after testing 0.1 on a real Mac showed that macOS rej
 
 - Chrome extension (`extension/`) that clicks Meet's mic button and reports whether a call is on and whether the mic is muted. Connected to the app through Chrome native messaging (the app registers itself with Chrome on launch).
 - AirPods presses are read from the system log (bluetoothd's "Received Software Mute" line), only during Meet calls. Needs an administrator account.
-- Confirmation sound after each toggle, using macOS's built-in sounds: one for muted, another for unmuted.
+- Confirmation sound after each toggle, using macOS's built-in sounds: Purr when muted, Pop when unmuted, about 0.7 s after the press so it doesn't overlap the system chime.
 - `--selftest`, `--uninstall`, and `pkill -USR1 -x Hushbud` to simulate a press. The native-messaging shim ignores that signal, so the Chrome connection stays up.
 
 ### Changed
