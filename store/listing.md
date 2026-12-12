@@ -63,6 +63,6 @@ The store takes the name and summary from `extension/manifest.json`: **Hushbud: 
 
 **Privacy policy URL:** https://github.com/agustin-blanc/hushbud/blob/main/PRIVACY.md
 
-## After approval
+## Extension ID
 
-The store assigns its own extension ID. Add it to `NativeHostManifest` in `Sources/Install.swift` (allowed_origins) and release a new app version, so the store extension can connect.
+The store assigned `cigjdpdhaegbgcglpafncacgooejapjg`. The app accepts it since 0.2.1 (`NativeHostManifest.extensionIDs` in `Sources/Install.swift`).
