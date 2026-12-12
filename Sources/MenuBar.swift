@@ -43,9 +43,11 @@ final class MenuBar: NSObject {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let menu = NSMenu()
     private var state = MenuBarState.notConnected
+    private let bannerGuard: BannerGuard
     private let onQuit: () -> Void
 
-    init(onQuit: @escaping () -> Void) {
+    init(bannerGuard: BannerGuard, onQuit: @escaping () -> Void) {
+        self.bannerGuard = bannerGuard
         self.onQuit = onQuit
         super.init()
         menu.autoenablesItems = false
@@ -55,6 +57,11 @@ final class MenuBar: NSObject {
 
     func update(_ status: Core.Status) {
         show(MenuBarState(status))
+    }
+
+    /// Redraws the menu (after a setting or permission changed elsewhere).
+    func refreshMenu() {
+        rebuildMenu()
     }
 
     private func show(_ newState: MenuBarState) {
@@ -94,6 +101,13 @@ final class MenuBar: NSObject {
         login.state = LoginItem.isEnabled ? .on : .off
         login.isEnabled = !homebrew
         menu.addItem(login)
+
+        let needsPermission = BannerGuard.isOn && !BannerGuard.hasPermission
+        let banner = item(needsPermission ? "Hide macOS Banner (needs microphone access)" : "Hide macOS Banner",
+                          #selector(toggleBanner))
+        banner.state = BannerGuard.isOn ? .on : .off
+        banner.toolTip = "Hides macOS's \"Cannot Control Mic with AirPods\" banner on each press. Uses the microphone during Meet calls (audio is thrown away)."
+        menu.addItem(banner)
         menu.addItem(.separator())
 
         menu.addItem(item("Check for Updates…", #selector(checkForUpdates)))
@@ -135,6 +149,39 @@ final class MenuBar: NSObject {
             LoginItem.enable()
         }
         rebuildMenu()
+    }
+
+    @objc private func toggleBanner() {
+        if BannerGuard.isOn {
+            BannerGuard.isOn = false
+            log("Hide macOS banner: off.")
+            bannerGuard.refresh()
+            rebuildMenu()
+            return
+        }
+        BannerGuard.requestPermission { [weak self] granted in
+            guard let self else { return }
+            if granted {
+                BannerGuard.isOn = true
+                log("Hide macOS banner: on.")
+                self.bannerGuard.refresh()
+            } else {
+                self.explainMicrophoneAccess()
+            }
+            self.rebuildMenu()
+        }
+    }
+
+    private func explainMicrophoneAccess() {
+        let alert = NSAlert()
+        alert.messageText = "Hushbud can't use the microphone"
+        alert.informativeText = "To hide the macOS banner, allow Hushbud in System Settings › Privacy & Security › Microphone. Hushbud only opens the AirPods mic during Meet calls and throws the audio away."
+        alert.addButton(withTitle: "Open System Settings")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate()
+        if alert.runModal() == .alertFirstButtonReturn {
+            NSWorkspace.shared.open(BannerGuard.microphoneSettingsURL)
+        }
     }
 
     @objc private func checkForUpdates() {

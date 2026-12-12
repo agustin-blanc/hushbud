@@ -20,6 +20,8 @@
     <string>4</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Only if you turn on "Hide macOS Banner": during Google Meet calls Hushbud opens the AirPods mic and throws the audio away, so macOS stops showing its "Cannot Control Mic with AirPods" banner. Nothing is recorded or sent.</string>
     <key>LSUIElement</key>
     <true/>
 </dict>

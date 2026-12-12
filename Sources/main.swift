@@ -54,12 +54,16 @@ let app = NSApplication.shared
 app.setActivationPolicy(.accessory)  // No Dock icon (LSUIElement covers the bundle case too).
 
 var core: Core!
-let menuBar = MenuBar(onQuit: {
+let bannerGuard = BannerGuard()
+let menuBar = MenuBar(bannerGuard: bannerGuard, onQuit: {
     log("Hushbud quitting (menu).")
     core.stop()
     exit(0)
 })
-core = Core(onStatusChange: { menuBar.update($0) })
+core = Core(onStatusChange: { status in
+    menuBar.update(status)
+    bannerGuard.update(inCall: status.inCall)
+})
 core.start()
 
 // Clean shutdown (stops the log reader) on SIGTERM/SIGINT; SIGUSR1 simulates a press.
@@ -80,5 +84,9 @@ for (number, action) in [(SIGTERM, "stop"), (SIGINT, "stop"), (SIGUSR1, "press")
     signalSources.append(source)
 }
 
-DispatchQueue.main.async { menuBar.offerOpenAtLoginOnce() }
+DispatchQueue.main.async {
+    menuBar.offerOpenAtLoginOnce()
+    // After an update macOS may ask again for the microphone: ask now, not mid-call.
+    if BannerGuard.isOn { BannerGuard.requestPermission { _ in menuBar.refreshMenu() } }
+}
 app.run()
