@@ -6,6 +6,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- App and extension icon (white earbud on a pink-to-violet macOS-style square).
+- Chrome Web Store materials: `store/` (listing texts, screenshot, promo tile) and `PRIVACY.md`. `build.sh` now packages a store-ready zip without the manifest `key`.
+
 ## [0.2.0] - 2026-12-12
 
 Hushbud 0.2 is a redesign, after testing 0.1 on a real Mac showed that macOS rejects the AirPods mute gesture for third-party apps.

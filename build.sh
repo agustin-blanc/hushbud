@@ -18,10 +18,15 @@ mkdir -p "$APP/Contents/MacOS"
 
 swiftc -O -swift-version 5 Sources/*.swift -o "$APP/Contents/MacOS/Hushbud"
 cp Info.plist "$APP/Contents/Info.plist"
+mkdir -p "$APP/Contents/Resources"
+cp Assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 codesign --force --sign - --identifier io.github.agustin-blanc.hushbud "$APP"
 
-# Chrome extension, zipped for the Chrome Web Store.
-rm -f build/hushbud-extension.zip
-(cd extension && zip -qr ../build/hushbud-extension.zip . -x '.*')
+# Chrome extension, zipped for the Chrome Web Store. The store rejects the "key"
+# field (it assigns its own), so it is removed from the packaged manifest.
+rm -rf build/extension-store build/hushbud-extension.zip
+cp -R extension build/extension-store
+grep -v '"key":' extension/manifest.json > build/extension-store/manifest.json
+(cd build/extension-store && zip -qr ../hushbud-extension.zip . -x '.*')
 
 echo "Built $APP and build/hushbud-extension.zip"

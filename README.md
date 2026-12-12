@@ -105,6 +105,10 @@ Check the log first: `tail -n 50 ~/Library/Logs/Hushbud.log`.
 - **"press ignored: no Meet call".** Reload the Meet tab so the extension can see it.
 - **No presses in the log at all.** Run `log stream --predicate 'process == "bluetoothd" AND eventMessage CONTAINS "Software Mute"'` and press the stem. If no line appears, macOS no longer logs the press, so please open an issue.
 
+## Privacy policy
+
+See [PRIVACY.md](PRIVACY.md).
+
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
