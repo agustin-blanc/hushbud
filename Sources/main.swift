@@ -110,9 +110,20 @@ func meetScriptSource(browser: String, action: MeetAction) -> String {
                     \(selectTab)
                     set index of w to 1
                     activate
-                    delay 0.2
-                    tell application "System Events" to keystroke "d" using command down
-                    delay 0.1
+                    -- Wait until the browser is really frontmost (up to ~1.5 s, longer when a
+                    -- Space switch is involved). Never send Cmd+D to another app.
+                    tell application "System Events"
+                        set browserProcess to first process whose bundle identifier is "\(browser)"
+                        set frontmost of browserProcess to true
+                        repeat 30 times
+                            if frontmost of browserProcess then exit repeat
+                            delay 0.05
+                        end repeat
+                        if not (frontmost of browserProcess) then return "not-frontmost"
+                        delay 0.15
+                        keystroke "d" using command down
+                    end tell
+                    delay 0.15
                     return "ok"
         """
     case .check:
@@ -209,10 +220,17 @@ func toggleMeet() {
 
     for browser in browsers {
         guard let script = meetScript(browser: browser, action: .toggle) else { continue }
-        if runAppleScript(script) == "ok" {
+        switch runAppleScript(script) {
+        case "ok":
             log("Sent Cmd+D to Google Meet in \(browser).")
             if previous?.bundleIdentifier != browser { restoreFocus(to: previous) }
             return
+        case "not-frontmost":
+            log("\(browser) did not come to the front in time; Cmd+D skipped so it cannot reach another app.")
+            if previous?.bundleIdentifier != browser { restoreFocus(to: previous) }
+            return
+        default:
+            continue
         }
     }
     log("No Google Meet tab found in: \(browsers.joined(separator: ", ")).")

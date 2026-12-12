@@ -6,6 +6,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+
+- Cmd+D could be sent before the browser came to the front, so it reached the previous app instead of Meet. Hushbud now waits until the browser is frontmost and skips the shortcut if it never gets there.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added
