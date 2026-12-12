@@ -527,6 +527,69 @@ func registerMuteGestureHandler() {
     }
 }
 
+// MARK: - Diagnostics (--probe)
+
+/// Read-only check of what the browsers expose through Accessibility: whether
+/// web content (AXWebArea) shows up and whether Meet's mic button can be found,
+/// with its role, label and value. Presses nothing. Run it with:
+///   open /opt/homebrew/opt/hushbud/Hushbud.app --args --probe
+/// Note: Chrome cannot switch AXEnhancedUserInterface off again; restart Chrome
+/// afterwards to drop the extra accessibility work.
+func runAccessibilityProbe() {
+    log("PROBE: start")
+    let browsers = runningBrowsers()
+    if browsers.isEmpty { log("PROBE: no supported browser is running.") }
+    for browser in browsers {
+        guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: browser).first?.processIdentifier
+        else { continue }
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 2.0)
+        if family(of: browser) == .chromium {
+            let enhanced = AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
+            let manual = AXUIElementSetAttributeValue(app, manualAccessibilityKey, kCFBooleanTrue)
+            log("PROBE \(browser): set AXEnhancedUserInterface -> \(enhanced.rawValue), AXManualAccessibility -> \(manual.rawValue) (0 = success)")
+        }
+        for attempt in 1...10 {
+            Thread.sleep(forTimeInterval: 0.5)
+            let (summary, found) = probeAccessibilityTree(app)
+            log("PROBE \(browser) attempt \(attempt): \(summary)")
+            if found { break }
+        }
+    }
+    log("PROBE: done")
+}
+
+func probeAccessibilityTree(_ app: AXUIElement) -> (String, Bool) {
+    var windowsRef: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &windowsRef) == .success,
+          let windows = windowsRef as? [AXUIElement] else { return ("no windows readable", false) }
+    let names = [kAXRoleAttribute, kAXSubroleAttribute, kAXDescriptionAttribute, kAXTitleAttribute,
+                 kAXHelpAttribute, kAXValueAttribute, kAXChildrenAttribute]
+    var queue = windows
+    var index = 0
+    var webAreas = 0
+    var buttons = 0
+    var matches: [String] = []
+    while index < queue.count, index < 60_000 {
+        let element = queue[index]
+        index += 1
+        guard let v = axValues(element, names), v.count == names.count else { continue }
+        let role = v[0] as? String ?? ""
+        if role == "AXWebArea" { webAreas += 1 }
+        if role == kAXButtonRole || role == kAXCheckBoxRole {
+            buttons += 1
+            let label = (v[2] as? String ?? "") + " | " + (v[3] as? String ?? "") + " | " + (v[4] as? String ?? "")
+            if label.lowercased().replacingOccurrences(of: " ", with: "").contains("+d)") {
+                let value = v[5] is NSNull ? "-" : String(describing: v[5])
+                matches.append("[role=\(role) subrole=\(v[1] as? String ?? "-") label=\(label) value=\(value)]")
+            }
+        }
+        if let children = v[6] as? [AXUIElement] { queue.append(contentsOf: children) }
+    }
+    let summary = "\(windows.count) window(s), \(index) elements, \(webAreas) web area(s), \(buttons) buttons, mic button: \(matches.isEmpty ? "NOT FOUND" : matches.joined(separator: " "))"
+    return (summary, !matches.isEmpty)
+}
+
 // MARK: - Startup
 
 rotateLogIfNeeded()
@@ -536,6 +599,11 @@ app.setActivationPolicy(.accessory)   // No Dock icon (LSUIElement covers the bu
 
 log("Hushbud \(appVersion) starting — \(ProcessInfo.processInfo.operatingSystemVersionString)\(alwaysOn ? " [--always-on]" : "")")
 checkAccessibility()
+
+if CommandLine.arguments.contains("--probe") {
+    runAccessibilityProbe()
+    exit(0)
+}
 
 withMicrophoneAccess {
     registerMuteGestureHandler()
