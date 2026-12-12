@@ -145,11 +145,20 @@ final class Core {
 }
 
 /// Confirmation sounds: macOS's own system sounds, played from the Mac (not bundled).
+/// On by default; turn off with
+///   defaults write io.github.agustin-blanc.hushbud ConfirmationSounds -bool false
+/// (read on every toggle, so no restart is needed).
 enum Sounds {
     static let mutedSound: NSSound.Name = "Purr"
     static let unmutedSound: NSSound.Name = "Pop"
+    static let settingKey = "ConfirmationSounds"
+
+    static var enabled: Bool {
+        UserDefaults.standard.object(forKey: settingKey) as? Bool ?? true
+    }
 
     static func play(muted: Bool) {
+        guard enabled else { return }
         NSSound(named: muted ? mutedSound : unmutedSound)?.play()
     }
 }

@@ -62,6 +62,13 @@ Live log: `tail -f ~/Library/Logs/Hushbud.log`
 
 Test without AirPods during a call: `pkill -USR1 -x Hushbud` simulates a press.
 
+Confirmation sounds are on by default. To turn them off (or back on), no restart needed:
+
+```bash
+defaults write io.github.agustin-blanc.hushbud ConfirmationSounds -bool false   # off
+defaults write io.github.agustin-blanc.hushbud ConfirmationSounds -bool true    # on
+```
+
 ## Update
 
 ```bash
