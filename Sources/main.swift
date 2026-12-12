@@ -315,11 +315,6 @@ func toggleMeet() {
         // 1) Press the mic button through Accessibility: no window switching.
         if pressMeetMicButton(browser: browser) {
             log("Toggled the Meet mic in \(browser).")
-            // Meet restarts its mic stream when muted/unmuted; once it settles, make
-            // Hushbud the latest mic user again so the next press still comes here.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                reassertGestureTarget(reason: "Meet changed its mic state.")
-            }
             return
         }
 
@@ -329,9 +324,6 @@ func toggleMeet() {
               let result = runAppleScript(keystroke) else { return }
         if result == "ok" {
             log("Sent Cmd+D to Google Meet in \(browser).")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                reassertGestureTarget(reason: "Meet changed its mic state.")
-            }
         } else {
             log("\(browser) did not come to the front in time; Cmd+D skipped so it cannot reach another app.")
         }
@@ -381,6 +373,9 @@ func withMicrophoneAccess(_ then: @escaping () -> Void) {
 
 let engine = AVAudioEngine()
 var micIsOpen = false
+/// macOS calls the mute handler right after an app opens its mic, to report the
+/// current state. That callback is not a press and must not toggle Meet.
+var ignoreMuteCallbacksUntil = Date.distantPast
 
 func openMic() {
     guard !micIsOpen else { return }
@@ -395,6 +390,7 @@ func openMic() {
     do {
         try engine.start()
         micIsOpen = true
+        ignoreMuteCallbacksUntil = Date().addingTimeInterval(1.5)
         log("Mic opened (\(Int(format.sampleRate)) Hz, \(format.channelCount) ch).")
     } catch {
         input.removeTap(onBus: 0)
@@ -463,16 +459,6 @@ func capturingProcesses() -> Set<pid_t>? {
     return pids
 }
 
-/// macOS sends the AirPods gesture to the app that most recently started using
-/// the mic. Reopening Hushbud's mic makes it that app again.
-func reassertGestureTarget(reason: String) {
-    guard micIsOpen else { return }
-    log("\(reason) Reopening the mic so the AirPods gesture keeps coming to Hushbud.")
-    closeMic()
-    openMic()
-    registerMuteGestureHandler(exitOnFailure: false, quiet: true)
-}
-
 let pollInterval: TimeInterval = 2
 let closeAfterIdleSeconds: TimeInterval = 6
 let meetTabCheckInterval: TimeInterval = 10
@@ -487,7 +473,6 @@ var lastCapturingPIDs = Set<pid_t>()
 
 func updateMicState() {
     guard let capturing = capturingProcesses() else { return }
-    let newCapturers = capturing.subtracting(lastCapturingPIDs)
     lastCapturingPIDs = capturing
     let callDetected = !capturing.isEmpty
     var wanted = callDetected
@@ -506,8 +491,6 @@ func updateMicState() {
             log("Call detected.")
             setBrowserAccessibilityBoost(true)
             openMic()
-        } else if !newCapturers.isEmpty {
-            reassertGestureTarget(reason: "Another app started using the mic.")
         }
     } else if micIsOpen {
         let since = idleSince ?? Date()
@@ -523,28 +506,24 @@ func updateMicState() {
 
 // MARK: - AirPods gesture
 
-func registerMuteGestureHandler(exitOnFailure: Bool = true, quiet: Bool = false) {
+func registerMuteGestureHandler() {
     do {
         try AVAudioApplication.shared.setInputMuteStateChangeHandler { muted in
             DispatchQueue.main.async {
-                let before = AVAudioApplication.shared.isInputMuted
-                log("AirPods press (requested: \(muted ? "muted" : "unmuted"), Hushbud was: \(before ? "muted" : "unmuted")).")
-                // Keep Hushbud's own mute state in step with the gesture, as macOS expects
-                // from the app that handles it.
-                do {
-                    try AVAudioApplication.shared.setInputMuted(muted)
-                } catch {
-                    log("Could not update Hushbud's mute state: \(error)")
+                guard Date() >= ignoreMuteCallbacksUntil else {
+                    log("Mute-state callback right after opening the mic (requested: \(muted ? "muted" : "unmuted")); not a press, ignored.")
+                    return
                 }
+                log("AirPods press (requested: \(muted ? "muted" : "unmuted")).")
                 lastPressDate = Date()
                 toggleMeet()
             }
             return true
         }
-        if !quiet { log("Mute gesture handler registered.") }
+        log("Mute gesture handler registered.")
     } catch {
-        log("Could not register the mute gesture handler: \(error).\(exitOnFailure ? " Exiting." : "")")
-        if exitOnFailure { exit(1) }
+        log("Could not register the mute gesture handler: \(error). Exiting.")
+        exit(1)
     }
 }
 
