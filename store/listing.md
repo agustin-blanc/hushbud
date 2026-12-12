@@ -6,6 +6,10 @@ Copy these into the Chrome Web Store developer dashboard.
 
 `build/hushbud-extension.zip` (made by `bash build.sh`, or downloaded from the GitHub Actions "hushbud-extension" artifact). It has no `key` field; the store assigns the extension ID.
 
+## Name
+
+The store takes the name and summary from `extension/manifest.json`: **Hushbud: Mute Google Meet with AirPods**. The keywords in the name are what the store search matches first.
+
 ## Store listing tab
 
 - **Category:** Productivity (Communication, if offered)
@@ -18,7 +22,7 @@ Copy these into the Chrome Web Store developer dashboard.
 
 **Summary** (max. 132 characters):
 
-> Mute and unmute Google Meet by pressing your AirPods stem on a Mac. Needs the free Hushbud Mac app.
+> Mute and unmute Google Meet on your Mac by pressing your AirPods stem, like on iPhone. Needs the free Hushbud Mac app.
 
 **Description:**
 
