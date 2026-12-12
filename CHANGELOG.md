@@ -6,16 +6,23 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+Hushbud 0.2 is a redesign, after testing 0.1 on a real Mac showed that macOS rejects the AirPods mute gesture for third-party apps.
+
+### Added
+
+- Chrome extension (`extension/`) that clicks Meet's mic button and reports whether a call is on and whether the mic is muted. Connected to the app through Chrome native messaging (the app registers itself with Chrome on launch).
+- AirPods presses are read from the system log (bluetoothd's "Received Software Mute" line), only during Meet calls. Needs an administrator account.
+- Confirmation sound after each toggle, using macOS's built-in sounds: one for muted, another for unmuted.
+- `--selftest`, `--uninstall`, and `pkill -USR1 -x Hushbud` to simulate a press.
+
 ### Changed
 
-- Hushbud now presses Meet's mic button through the macOS Accessibility API: no window switching, no dependence on keyboard focus, and no browser settings to change. Bringing the tab to the front and sending `Cmd+D` remains the fallback.
+- No permissions needed anymore: Hushbud no longer uses the microphone, Accessibility or Automation.
+- Source split into several files; all state lives on one serial queue (nothing blocks the main thread).
 
-### Fixed
+### Removed
 
-- Cmd+D could be sent before the browser came to the front, so it reached the previous app instead of Meet. Hushbud now waits until the browser is frontmost and skips the shortcut if it never gets there.
-- After an AppleScript error the log no longer says "No Google Meet tab found".
-- Opening the mic made macOS report the current mute state through the gesture handler, which Hushbud took for a press and toggled Meet on its own. Those callbacks are now ignored.
-- Meet's mic button was sometimes not found in time: the browser's accessibility tree is now kept ready for the whole call.
+- The AVAudioApplication gesture path, call detection through Core Audio, the Accessibility and AppleScript/Cmd+D ways of toggling Meet, and Safari/Edge/Brave support (Chrome only for now).
 
 ## [0.1.0] - 2026-12-12
 

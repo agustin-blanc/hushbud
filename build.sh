@@ -16,8 +16,12 @@ APP=build/Hushbud.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 
-swiftc -O -swift-version 5 Sources/main.swift -o "$APP/Contents/MacOS/Hushbud"
+swiftc -O -swift-version 5 Sources/*.swift -o "$APP/Contents/MacOS/Hushbud"
 cp Info.plist "$APP/Contents/Info.plist"
 codesign --force --sign - --identifier io.github.agustin-blanc.hushbud "$APP"
 
-echo "Built $APP"
+# Chrome extension, zipped for the Chrome Web Store.
+rm -f build/hushbud-extension.zip
+(cd extension && zip -qr ../build/hushbud-extension.zip . -x '.*')
+
+echo "Built $APP and build/hushbud-extension.zip"

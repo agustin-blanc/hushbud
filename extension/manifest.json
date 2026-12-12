@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Hushbud",
+  "version": "0.2.0",
+  "description": "Mute and unmute Google Meet by pressing your AirPods stem. Needs the Hushbud Mac app.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAopRu57DEZ9Th/z7j4w6COqffxVAncJawRO7/9DYz2CO/P3sqKlNpZqnIMoMVjRZ2FagVnKtRTh6dS7f24QsNCTD3YAOmJjgJYaqyKkJAl3IALyIZMv4Sr0DFYvydFwJxs5OQYxuKmwIxSlMtkbfnP0GEGlO//h25ML8MqIfflSenNUjEBlzQIK2m6vck7d2DmhbivqYL/VEsXebOKUFU/ueYeUYtAswDZ+U3RGRtpmk8gBMA7pfIf2iMB5TNzO5AhvSU7gGydLAipcaTDR1worMOQFk/LAPB2IDQUlGfns3K77ENmA3AqShergsGk/c5RZO57nijIQdB7V0zU1UHrQIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "nativeMessaging",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://meet.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://meet.google.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

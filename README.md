@@ -1,70 +1,66 @@
 # Hushbud
 
-Mute and unmute **Google Meet** on macOS by pressing your **AirPods** stem (or the Digital Crown on AirPods Max), just like on iPhone. Free, local, no dependencies.
+Mute and unmute **Google Meet** in Chrome by pressing your **AirPods** stem (or the Digital Crown on AirPods Max), just like on iPhone. Free, local, lightweight.
 
 > **Not affiliated with, endorsed by, or sponsored by Google or Apple.** Google Meet and Google Chrome are trademarks of Google LLC. AirPods and macOS are trademarks of Apple Inc.
 
-On macOS, pressing the stem during a Meet call only shows *"Cannot Control Mic with AirPods"*, because browsers don't support the gesture. Hushbud receives the gesture through Apple's `AVAudioApplication` API (macOS 14+) and presses Meet's own mic button for you, through the macOS Accessibility API, so Meet's mute state always stays in sync. Your windows don't move. It runs in the background with no Dock icon.
+## How it works
+
+On macOS, pressing the stem during a Meet call only plays a "rejected" chime: macOS does not hand the AirPods mute gesture to browsers, and on recent versions not to any third-party app either. It still records each press in the system log. Hushbud has two parts:
+
+- **Hushbud app** (native Swift, about 1 MB, no Dock icon). During a Meet call it follows the system log for AirPods presses and asks the extension to toggle the mic. It then plays a short macOS sound: one for muted, another for unmuted.
+- **Hushbud Chrome extension.** It clicks Meet's own mic button, so Meet always shows the real state, and tells the app whether a call is on and whether you're muted. Your windows don't move and the keyboard focus doesn't matter.
+
+They talk through Chrome's native messaging, which only lets the Hushbud extension reach the app. No network ports are opened.
 
 ## Compatibility
 
-- **macOS** 14 Sonoma or later. Call detection needs 14.2+; on 14.0–14.1 the mic stays open while Hushbud runs.
-- **AirPods:** AirPods (3rd gen and later), AirPods Pro (all generations), AirPods Max. Not AirPods 1st/2nd gen (no stem press). The gesture is whatever you set for *Mute & Unmute* in your AirPods settings (a single press by default).
-- **Browsers:** Google Chrome (Stable, Beta, Dev, Canary), Microsoft Edge, Brave, Chromium, Safari (and Safari Technology Preview).
+- **macOS** 14 or later. Tested on macOS 26.
+- **Administrator account** on the Mac: reading the system log needs one.
+- **AirPods:** AirPods (3rd gen and later), AirPods Pro (all generations), AirPods Max. Not AirPods 1st/2nd gen. The gesture is whatever you set for *Mute & Unmute* in your AirPods settings (a single press by default).
+- **Browser:** Google Chrome.
 
 ## Install
 
-### With Homebrew (recommended)
+### 1. The app (Homebrew)
 
 ```bash
 brew install agustin-blanc/tap/hushbud
 brew services start hushbud      # starts now and at every login
 ```
 
-Homebrew builds Hushbud from source; it needs the Command Line Tools (`xcode-select --install`).
+Homebrew builds Hushbud from source; it needs the Command Line Tools (`xcode-select --install`). Hushbud registers itself with Chrome when it starts.
 
-### From source
+### 2. The Chrome extension
+
+Until it is on the Chrome Web Store:
+
+1. Open `chrome://extensions` and turn on **Developer mode** (top right).
+2. Click **Load unpacked** and pick the extension folder. With Homebrew it is `/opt/homebrew/opt/hushbud/extension` (press `Cmd+Shift+G` in the dialog to paste the path).
+3. Reload any open Meet tab.
+
+### From source (instead of Homebrew)
 
 ```bash
 git clone https://github.com/agustin-blanc/hushbud.git ~/Hushbud
 cd ~/Hushbud
-bash install.sh
+bash install.sh                 # app in ~/Applications
+bash autostart.sh on            # optional: start at login
 ```
 
-The app is installed to `~/Applications/Hushbud.app`. No `sudo` needed.
+Then load `~/Hushbud/extension` as in step 2.
 
 ## Permissions
 
-In **System Settings › Privacy & Security**:
-
-| Permission | Where | When |
-|---|---|---|
-| **Microphone** | Microphone › Hushbud | Asked on first launch |
-| **Accessibility** | Accessibility › Hushbud | Needed to press Meet's mic button. If Hushbud isn't listed, click `+`, press `Cmd+Shift+G` and paste the path: `/opt/homebrew/opt/hushbud/Hushbud.app` (Homebrew; `/usr/local/opt/...` on Intel) or `~/Applications/Hushbud.app` (from source) |
-| **Automation** | Automation › Hushbud › your browser and System Events | Asked on the first stem press: click *Allow* |
-
-After granting Accessibility, restart Hushbud: `brew services restart hushbud` (Homebrew) or `pkill -x Hushbud; open ~/Applications/Hushbud.app` (from source).
-
-> Hushbud is ad hoc signed, so macOS may forget its permissions after a rebuild. If it stops working after an update, remove Hushbud from Accessibility (`−`) and add it again.
+None. Hushbud doesn't use the microphone, Accessibility or Automation. The Chrome extension only runs on `meet.google.com` and only asks for native messaging.
 
 ## Usage
 
-1. Connect your AirPods and select them as the input in System Settings › Sound.
-2. Join a Google Meet call in a supported browser.
-3. Press the stem: Meet mutes or unmutes and you go back to the app you were using.
+Join a Google Meet call in Chrome and press the stem. Meet mutes or unmutes, and you hear a short confirmation after macOS's own chime.
 
 Live log: `tail -f ~/Library/Logs/Hushbud.log`
 
-## Launch at login
-
-With Homebrew, `brew services start hushbud` already does this (`brew services stop hushbud` to turn it off). From source:
-
-```bash
-bash autostart.sh on     # enable (per-user LaunchAgent)
-bash autostart.sh off    # disable
-```
-
-macOS lists it under System Settings › General › Login Items.
+Test without AirPods during a call: `pkill -USR1 -x Hushbud` simulates a press.
 
 ## Update
 
@@ -73,27 +69,34 @@ brew upgrade hushbud && brew services restart hushbud     # Homebrew
 cd ~/Hushbud && git pull && bash install.sh                # from source
 ```
 
+After an update, click the reload icon of the extension in `chrome://extensions`.
+
 ## Uninstall
 
 ```bash
-brew services stop hushbud && brew uninstall hushbud      # Homebrew
-bash uninstall.sh                                          # from source
+brew services stop hushbud && /opt/homebrew/opt/hushbud/Hushbud.app/Contents/MacOS/Hushbud --uninstall && brew uninstall hushbud   # Homebrew
+bash uninstall.sh                                                                                                                       # from source
 ```
 
-`uninstall.sh` removes the LaunchAgent, the app and its logs, and resets its permissions.
+Then remove the extension in `chrome://extensions`.
 
 ## Privacy
 
-- Hushbud never records, stores or sends audio. Every mic sample is discarded in memory.
-- No network access, no analytics.
-- The mic opens only while another app is using it, for example during a call. Outside calls you won't see the orange mic indicator, and your AirPods keep their full audio quality. If you mute in Meet and the browser releases the mic, Hushbud keeps it open while a Meet tab is open so the next press can unmute.
+- Hushbud doesn't use the microphone and never records audio.
+- It reads only the system log lines that bluetoothd writes for AirPods mute presses.
+- No network access, no analytics. The extension sends the app two values only: whether a Meet call is on, and whether you're muted.
 
 ## Troubleshooting
 
-- **"Cannot Control Mic with AirPods" still appears.** macOS is sending the gesture to the browser instead of Hushbud. Check the log. Then try restarting Hushbud with the call already running: `pkill -x Hushbud; open ~/Applications/Hushbud.app`. You can also try keeping the mic always open: `open ~/Applications/Hushbud.app --args --always-on`.
-- **Nothing happens on press.** Check the Accessibility and Automation permissions. The log names the missing one.
-- **A bookmark dialog opens instead of muting.** Hushbud could not find Meet's mic button and fell back to `Cmd+D` while the address bar had focus. Please open an issue with the log.
-- **Managed (work) Mac.** Device management (MDM) may block granting Accessibility or Automation to self-built apps.
+Check the log first: `tail -n 50 ~/Library/Logs/Hushbud.log`.
+
+- **"not an administrator".** Reading the system log needs an administrator account.
+- **"Chrome extension connected" never appears.**
+  - Is the app running? Run `brew services start hushbud`.
+  - Is the extension loaded? Reload it in `chrome://extensions` and reload the Meet tab.
+  - On a managed Mac, IT may block Chrome native messaging hosts.
+- **"press ignored: no Meet call".** Reload the Meet tab so the extension can see it.
+- **No presses in the log at all.** Run `log stream --predicate 'process == "bluetoothd" AND eventMessage CONTAINS "Software Mute"'` and press the stem. If no line appears, macOS no longer logs the press, so please open an issue.
 
 ## Changelog
 

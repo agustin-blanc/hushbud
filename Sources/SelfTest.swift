@@ -1,0 +1,50 @@
+import Foundation
+
+/// `Hushbud --selftest`: checks the pure pieces (framing, press filter, log-line
+/// detection, install path). Run by CI and by `brew test`.
+enum SelfTest {
+    static func run() -> Bool {
+        var failures = 0
+        func check(_ condition: Bool, _ name: String) {
+            print("\(condition ? "ok  " : "FAIL") \(name)")
+            if !condition { failures += 1 }
+        }
+
+        // Framing round trip, split delivery, oversize.
+        let message: [String: Any] = ["type": "toggle", "id": "abc"]
+        let frame = Framing.encode(message) ?? Data()
+        var buffer = frame + frame
+        let decoded = Framing.decode(&buffer) ?? []
+        check(decoded.count == 2 && decoded[0]["id"] as? String == "abc" && buffer.isEmpty, "framing: two frames decode")
+        var partial = frame.prefix(5)
+        let partialResult = Framing.decode(&partial)
+        check(partialResult?.isEmpty == true && partial.count == 5, "framing: partial frame waits")
+        var oversized = Data([0xFF, 0xFF, 0xFF, 0x7F])
+        check(Framing.decode(&oversized) == nil, "framing: oversized frame rejected")
+
+        // Press filter.
+        let now = Date()
+        check(PressFilter.shouldAccept(now: now, lastAccepted: nil, pendingSince: nil), "filter: first press accepted")
+        check(!PressFilter.shouldAccept(now: now, lastAccepted: now.addingTimeInterval(-0.2), pendingSince: nil),
+              "filter: bounce rejected")
+        check(!PressFilter.shouldAccept(now: now, lastAccepted: now.addingTimeInterval(-1), pendingSince: now.addingTimeInterval(-1)),
+              "filter: press during pending toggle rejected")
+        check(PressFilter.shouldAccept(now: now, lastAccepted: now.addingTimeInterval(-2), pendingSince: now.addingTimeInterval(-2)),
+              "filter: press after toggle timeout accepted")
+
+        // Log lines.
+        check(PressWatcher.isPress(#"{"eventMessage":"Received Software Mute (control cmd 0x27) as unknown from device X"}"#),
+              "watcher: JSON event counts")
+        check(!PressWatcher.isPress("Filtering the log data using \"eventMessage CONTAINS Received Software Mute\""),
+              "watcher: header line ignored")
+
+        // Stable install path.
+        check(NativeHostManifest.stableExecutablePath("/opt/homebrew/Cellar/hushbud/0.2.0/Hushbud.app/Contents/MacOS/Hushbud")
+              == "/opt/homebrew/opt/hushbud/Hushbud.app/Contents/MacOS/Hushbud", "install: Cellar path -> opt path")
+        check(NativeHostManifest.stableExecutablePath("/Users/x/Applications/Hushbud.app/Contents/MacOS/Hushbud")
+              == "/Users/x/Applications/Hushbud.app/Contents/MacOS/Hushbud", "install: other paths unchanged")
+
+        print(failures == 0 ? "All self-tests passed." : "\(failures) self-test(s) failed.")
+        return failures == 0
+    }
+}

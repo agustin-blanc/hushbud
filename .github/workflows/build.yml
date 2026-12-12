@@ -12,14 +12,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Lint Info.plist
-        run: plutil -lint Info.plist
+      - name: Lint Info.plist and extension manifest
+        run: |
+          plutil -lint Info.plist
+          python3 -c "import json; json.load(open('extension/manifest.json'))"
 
-      - name: Check shell script syntax
-        run: for f in *.sh; do bash -n "$f"; done
+      - name: Check script syntax
+        run: |
+          for f in *.sh; do bash -n "$f"; done
+          for f in extension/*.js; do node --check "$f"; done
 
       - name: Build
         run: bash build.sh
 
+      - name: Self-test
+        run: build/Hushbud.app/Contents/MacOS/Hushbud --selftest
+
       - name: Verify signature
         run: codesign --verify --verbose build/Hushbud.app
+
+      - name: Upload extension zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: hushbud-extension
+          path: build/hushbud-extension.zip
