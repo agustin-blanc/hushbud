@@ -527,6 +527,63 @@ func registerMuteGestureHandler() {
     }
 }
 
+// MARK: - Gesture test (--gesture-test)
+
+/// Step 0 of v0.2: checks whether real AirPods presses reach Hushbud while the
+/// browser is also using the mic. Touches nothing else. It follows the order
+/// that makes presses distinguishable: register the handler, set Hushbud's own
+/// mute state (assumes Meet starts unmuted), then start record I/O. Each
+/// callback is classified:
+///   - echo:   caused by our own setInputMuted
+///   - replay: macOS repeating the stored state (requested == current)
+///   - REAL PRESS: requested != current; Hushbud then mirrors the new state
+/// Run it during a Meet call with:
+///   open /opt/homebrew/opt/hushbud/Hushbud.app --args --gesture-test
+/// Stop it with: pkill -x Hushbud
+var settingInputMutedUntil = Date.distantPast
+var realPresses = 0
+
+func setOwnInputMuted(_ muted: Bool) {
+    settingInputMutedUntil = Date().addingTimeInterval(0.5)
+    do {
+        try AVAudioApplication.shared.setInputMuted(muted)
+        log("GESTURE-TEST: Hushbud's input mute state set to \(muted ? "muted" : "unmuted").")
+    } catch {
+        log("GESTURE-TEST: setInputMuted(\(muted)) failed: \(error)")
+    }
+}
+
+func runGestureTest() {
+    log("GESTURE-TEST: start. Press the AirPods stem a few times, about 5 s apart.")
+    do {
+        try AVAudioApplication.shared.setInputMuteStateChangeHandler { requested in
+            let current = AVAudioApplication.shared.isInputMuted
+            let arrival = Date()
+            DispatchQueue.main.async {
+                let kind: String
+                if arrival < settingInputMutedUntil {
+                    kind = "echo of our own setInputMuted"
+                } else if requested == current {
+                    kind = "replay of the stored state"
+                } else {
+                    realPresses += 1
+                    kind = "REAL PRESS #\(realPresses)"
+                }
+                log("GESTURE-TEST: callback requested=\(requested ? "muted" : "unmuted") current=\(current ? "muted" : "unmuted") -> \(kind)")
+                if kind.hasPrefix("REAL PRESS") { setOwnInputMuted(requested) }
+            }
+            return true
+        }
+        log("GESTURE-TEST: handler registered.")
+    } catch {
+        log("GESTURE-TEST: could not register the handler: \(error)")
+        exit(1)
+    }
+    setOwnInputMuted(false)
+    openMic()
+    log("GESTURE-TEST: listening. Stop with: pkill -x Hushbud")
+}
+
 // MARK: - Diagnostics (--probe)
 
 /// Read-only check of what the browsers expose through Accessibility: whether
@@ -621,6 +678,10 @@ if CommandLine.arguments.contains("--probe") {
 }
 
 withMicrophoneAccess {
+    if CommandLine.arguments.contains("--gesture-test") {
+        runGestureTest()
+        return
+    }
     registerMuteGestureHandler()
     if alwaysOn {
         openMic()
