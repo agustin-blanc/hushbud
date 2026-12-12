@@ -14,7 +14,16 @@ On macOS, pressing the stem during a Meet call only shows *"Cannot Control Mic w
 
 ## Install
 
-You need the Command Line Tools: check with `xcode-select -p`, or install them with `xcode-select --install`.
+### With Homebrew (recommended)
+
+```bash
+brew install agustin-blanc/tap/hushbud
+brew services start hushbud      # starts now and at every login
+```
+
+Homebrew builds Hushbud from source; it needs the Command Line Tools (`xcode-select --install`).
+
+### From source
 
 ```bash
 git clone https://github.com/agustin-blanc/hushbud.git ~/Hushbud
@@ -31,10 +40,10 @@ In **System Settings › Privacy & Security**:
 | Permission | Where | When |
 |---|---|---|
 | **Microphone** | Microphone › Hushbud | Asked on first launch |
-| **Accessibility** | Accessibility › Hushbud | Needed to send `Cmd+D`. If Hushbud isn't listed, click `+` and pick `~/Applications/Hushbud.app` |
+| **Accessibility** | Accessibility › Hushbud | Needed to send `Cmd+D`. If Hushbud isn't listed, click `+`, press `Cmd+Shift+G` and paste the path: `/opt/homebrew/opt/hushbud/Hushbud.app` (Homebrew; `/usr/local/opt/...` on Intel) or `~/Applications/Hushbud.app` (from source) |
 | **Automation** | Automation › Hushbud › your browser and System Events | Asked on the first stem press: click *Allow* |
 
-After granting Accessibility, restart Hushbud: `pkill -x Hushbud; open ~/Applications/Hushbud.app`.
+After granting Accessibility, restart Hushbud: `brew services restart hushbud` (Homebrew) or `pkill -x Hushbud; open ~/Applications/Hushbud.app` (from source).
 
 > Hushbud is ad hoc signed, so macOS may forget its permissions after a rebuild. If it stops working after an update, remove Hushbud from Accessibility (`−`) and add it again.
 
@@ -48,6 +57,8 @@ Live log: `tail -f ~/Library/Logs/Hushbud.log`
 
 ## Launch at login
 
+With Homebrew, `brew services start hushbud` already does this (`brew services stop hushbud` to turn it off). From source:
+
 ```bash
 bash autostart.sh on     # enable (per-user LaunchAgent)
 bash autostart.sh off    # disable
@@ -58,16 +69,18 @@ macOS lists it under System Settings › General › Login Items.
 ## Update
 
 ```bash
-cd ~/Hushbud && git pull && bash install.sh
+brew upgrade hushbud && brew services restart hushbud     # Homebrew
+cd ~/Hushbud && git pull && bash install.sh                # from source
 ```
 
 ## Uninstall
 
 ```bash
-bash uninstall.sh
+brew services stop hushbud && brew uninstall hushbud      # Homebrew
+bash uninstall.sh                                          # from source
 ```
 
-This removes the LaunchAgent, the app and its logs, and resets its permissions.
+`uninstall.sh` removes the LaunchAgent, the app and its logs, and resets its permissions.
 
 ## Privacy
 
