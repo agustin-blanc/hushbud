@@ -6,6 +6,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+
+- Extension 0.2.2: renamed "Hushbud – Mute for Google Meet™" to follow Google's and Apple's trademark rules (Google product names only as "for …"; no Apple product names in a product name).
+
 ## [0.3.3] - 2026-12-13
 
 ### Added

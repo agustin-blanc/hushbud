@@ -8,7 +8,7 @@ Copy these into the Chrome Web Store developer dashboard.
 
 ## Name
 
-The store takes the name and summary from `extension/manifest.json`: **Hushbud: Mute Google Meet with AirPods**. The keywords in the name are what the store search matches first.
+The store takes the name and summary from `extension/manifest.json`: **Hushbud – Mute for Google Meet™**. Google's branding rules allow its product names only as a compatibility phrase ("for Google Meet™"); Apple's don't allow "AirPods" in a product name at all, so AirPods appears only in the summary and description.
 
 ## Store listing tab
 
@@ -22,7 +22,7 @@ The store takes the name and summary from `extension/manifest.json`: **Hushbud: 
 
 **Summary** (max. 132 characters):
 
-> Mute and unmute Google Meet on your Mac by pressing your AirPods stem, like on iPhone. Needs the free Hushbud Mac app.
+> Press your AirPods stem to mute or unmute Google Meet™ on your Mac, like on iPhone. Needs the free Hushbud Mac app.
 
 **Description:**
 

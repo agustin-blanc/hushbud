@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Hushbud: Mute Google Meet with AirPods",
-  "version": "0.2.1",
-  "description": "Mute and unmute Google Meet on your Mac by pressing your AirPods stem, like on iPhone. Needs the free Hushbud Mac app.",
+  "name": "Hushbud – Mute for Google Meet™",
+  "version": "0.2.2",
+  "description": "Press your AirPods stem to mute or unmute Google Meet™ on your Mac, like on iPhone. Needs the free Hushbud Mac app.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAopRu57DEZ9Th/z7j4w6COqffxVAncJawRO7/9DYz2CO/P3sqKlNpZqnIMoMVjRZ2FagVnKtRTh6dS7f24QsNCTD3YAOmJjgJYaqyKkJAl3IALyIZMv4Sr0DFYvydFwJxs5OQYxuKmwIxSlMtkbfnP0GEGlO//h25ML8MqIfflSenNUjEBlzQIK2m6vck7d2DmhbivqYL/VEsXebOKUFU/ueYeUYtAswDZ+U3RGRtpmk8gBMA7pfIf2iMB5TNzO5AhvSU7gGydLAipcaTDR1worMOQFk/LAPB2IDQUlGfns3K77ENmA3AqShergsGk/c5RZO57nijIQdB7V0zU1UHrQIDAQAB",
   "minimum_chrome_version": "116",
   "permissions": [
