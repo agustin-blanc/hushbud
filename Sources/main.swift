@@ -9,7 +9,7 @@
 //    started by Chrome, copying bytes to the app's Unix socket (NativeHost).
 //
 // Modes:
-//  Hushbud                       background app (Homebrew service / LaunchAgent)
+//  Hushbud                       menu bar app (opened by the user or at login)
 //  Hushbud chrome-extension://…  native-messaging shim, started by Chrome
 //  Hushbud --selftest            run self-tests and exit
 //  Hushbud --uninstall           remove Chrome's registration and exit
@@ -26,11 +26,12 @@ if arguments.contains("--selftest") {
 }
 if arguments.contains("--uninstall") {
     NativeHostManifest.uninstall()
-    print("Removed Chrome's registration for Hushbud.")
+    LoginItem.disable()
+    print("Removed Chrome's registration for Hushbud and its open-at-login entry.")
     exit(0)
 }
 
-// Background app.
+// Menu bar app.
 setvbuf(stdout, nil, _IOLBF, 0)
 signal(SIGPIPE, SIG_IGN)
 Log.rotateIfNeeded()
@@ -46,9 +47,19 @@ if lockFD < 0 || flock(lockFD, LOCK_EX | LOCK_NB) != 0 {
 
 log("Hushbud \(AppInfo.version) starting — \(ProcessInfo.processInfo.operatingSystemVersionString)")
 NativeHostManifest.install()
+LoginItem.refresh()
 PressWatcher.killStaleReaders()
 
-let core = Core()
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)  // No Dock icon (LSUIElement covers the bundle case too).
+
+var core: Core!
+let menuBar = MenuBar(onQuit: {
+    log("Hushbud quitting (menu).")
+    core.stop()
+    exit(0)
+})
+core = Core(onStatusChange: { menuBar.update($0) })
 core.start()
 
 // Clean shutdown (stops the log reader) on SIGTERM/SIGINT; SIGUSR1 simulates a press.
@@ -69,6 +80,5 @@ for (number, action) in [(SIGTERM, "stop"), (SIGINT, "stop"), (SIGUSR1, "press")
     signalSources.append(source)
 }
 
-let app = NSApplication.shared
-app.setActivationPolicy(.accessory)  // No Dock icon (LSUIElement covers the bundle case too).
+DispatchQueue.main.async { menuBar.offerOpenAtLoginOnce() }
 app.run()

@@ -20,6 +20,7 @@ swiftc -O -swift-version 5 Sources/*.swift -o "$APP/Contents/MacOS/Hushbud"
 cp Info.plist "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
 cp Assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp Assets/MenuBar*.png "$APP/Contents/Resources/"
 codesign --force --sign - --identifier io.github.agustin-blanc.hushbud "$APP"
 
 # Chrome extension, zipped for the Chrome Web Store. The store rejects the "key"

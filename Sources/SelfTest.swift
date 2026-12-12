@@ -44,6 +44,21 @@ enum SelfTest {
         check(NativeHostManifest.stableExecutablePath("/Users/x/Applications/Hushbud.app/Contents/MacOS/Hushbud")
               == "/Users/x/Applications/Hushbud.app/Contents/MacOS/Hushbud", "install: other paths unchanged")
 
+        // Menu bar icon.
+        check(MenuBarState(Core.Status()) == .notConnected, "menu bar: no extension -> not connected")
+        check(MenuBarState(Core.Status(extensionConnected: true)) == .noCall, "menu bar: extension, no call -> no call")
+        check(MenuBarState(Core.Status(extensionConnected: true, inCall: true)) == .micOn, "menu bar: call -> mic on")
+        check(MenuBarState(Core.Status(extensionConnected: true, inCall: true, muted: true)) == .muted, "menu bar: muted")
+        check(MenuBarState(Core.Status(extensionConnected: false, inCall: true, muted: true)) == .notConnected,
+              "menu bar: no extension wins")
+
+        // Open at login.
+        let agent = LoginItem.plist(executable: "/opt/homebrew/opt/hushbud/Hushbud.app/Contents/MacOS/Hushbud")
+        check(agent["Label"] as? String == "io.github.agustin-blanc.hushbud"
+              && (agent["ProgramArguments"] as? [String])?.first == "/opt/homebrew/opt/hushbud/Hushbud.app/Contents/MacOS/Hushbud"
+              && agent["RunAtLoad"] as? Bool == true
+              && agent["KeepAlive"] == nil, "login item: LaunchAgent starts the stable path once, no keep-alive")
+
         print(failures == 0 ? "All self-tests passed." : "\(failures) self-test(s) failed.")
         return failures == 0
     }

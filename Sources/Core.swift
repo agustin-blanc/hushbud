@@ -18,7 +18,17 @@ enum PressFilter {
 /// Owns all state, on one serial queue. The extension is the source of truth for
 /// the call: it reports whether a Meet call is on and whether the mic is muted.
 final class Core {
+    /// What the menu bar shows.
+    struct Status: Equatable {
+        var extensionConnected = false
+        var inCall = false
+        var muted = false
+    }
+
     let queue = DispatchQueue(label: "io.github.agustin-blanc.hushbud.core")
+    /// Called on the main thread whenever the status changes.
+    private let onStatusChange: (Status) -> Void
+    private var publishedStatus = Status()
     private lazy var bridge = Bridge(queue: queue)
     private lazy var watcher = PressWatcher(queue: queue)
 
@@ -35,10 +45,17 @@ final class Core {
     /// chime macOS plays when it rejects the gesture.
     static let soundDelay: TimeInterval = 0.4
 
+    init(onStatusChange: @escaping (Status) -> Void = { _ in }) {
+        self.onStatusChange = onStatusChange
+    }
+
     func start() {
         queue.async { [self] in
             bridge.onMessage = { [weak self] in self?.handle($0) }
-            bridge.onAllDisconnected = { [weak self] in self?.setCall(false, reason: "extension disconnected") }
+            bridge.onAllDisconnected = { [weak self] in
+                self?.setCall(false, reason: "extension disconnected")
+                self?.publishStatus()
+            }
             watcher.onPress = { [weak self] in self?.handlePress(source: "AirPods") }
             do {
                 try bridge.start()
@@ -80,6 +97,15 @@ final class Core {
         default:
             log("Unknown message from the extension: \(message)")
         }
+        publishStatus()
+    }
+
+    /// Tells the menu bar about a change. Core queue only.
+    private func publishStatus() {
+        let status = Status(extensionConnected: bridge.hasClients, inCall: inCall, muted: inCall && muted)
+        guard status != publishedStatus else { return }
+        publishedStatus = status
+        DispatchQueue.main.async { [onStatusChange] in onStatusChange(status) }
     }
 
     private func setCall(_ active: Bool, reason: String) {
@@ -92,6 +118,7 @@ final class Core {
             watcher.stop()
             pending = nil
         }
+        publishStatus()
     }
 
     private func checkHeartbeat() {
@@ -137,6 +164,7 @@ final class Core {
         }
         let nowMuted = message["muted"] as? Bool ?? !muted
         muted = nowMuted
+        publishStatus()
         log("Meet mic \(nowMuted ? "muted" : "unmuted").")
         let delay = max(0, Self.soundDelay - Date().timeIntervalSince(pressAt))
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
