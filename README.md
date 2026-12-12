@@ -43,6 +43,8 @@ In **System Settings › Privacy & Security**:
 | **Accessibility** | Accessibility › Hushbud | Needed to send `Cmd+D`. If Hushbud isn't listed, click `+`, press `Cmd+Shift+G` and paste the path: `/opt/homebrew/opt/hushbud/Hushbud.app` (Homebrew; `/usr/local/opt/...` on Intel) or `~/Applications/Hushbud.app` (from source) |
 | **Automation** | Automation › Hushbud › your browser and System Events | Asked on the first stem press: click *Allow* |
 
+**Recommended for Chrome, Edge and Brave:** turn on *View › Developer › Allow JavaScript from Apple Events* in the browser. Hushbud then clicks Meet's mic button directly: no window switching, and it works whatever has keyboard focus. Without it, Hushbud brings the Meet tab to the front and sends `Cmd+D`, which only works when the page (not the address bar) has focus.
+
 After granting Accessibility, restart Hushbud: `brew services restart hushbud` (Homebrew) or `pkill -x Hushbud; open ~/Applications/Hushbud.app` (from source).
 
 > Hushbud is ad hoc signed, so macOS may forget its permissions after a rebuild. If it stops working after an update, remove Hushbud from Accessibility (`−`) and add it again.

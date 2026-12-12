@@ -95,23 +95,46 @@ if let other = NSRunningApplication.runningApplications(withBundleIdentifier: ap
 
 enum MeetAction { case toggle, check }
 
+/// Clicks Meet's microphone button from inside the page. It needs no window
+/// switching and no keyboard focus. Meet marks its mic and camera buttons with
+/// data-is-muted; the mic one shows the "+ d" shortcut in its label in every
+/// language, and comes first otherwise. Single quotes only: it is embedded in an
+/// AppleScript string.
+let meetClickMicJS = "(function(){var b=Array.prototype.slice.call(document.querySelectorAll('[data-is-muted]'));if(!b.length)return 'no-button';var m=b.filter(function(e){var l=((e.getAttribute('aria-label')||'')+(e.getAttribute('data-tooltip')||'')).toLowerCase().split(' ').join('');return l.indexOf('+d)')>=0;})[0]||b[0];m.click();return 'ok';})()"
+
 /// Builds the script at runtime for a browser that is running (and therefore
 /// installed), so compiling never asks for a missing application.
 func meetScriptSource(browser: String, action: MeetAction) -> String {
     let selectTab: String
+    let tryJavaScript: String
     switch family(of: browser) {
-    case .chromium: selectTab = "set active tab index of w to i"
-    case .safari: selectTab = "set current tab of w to tab i of w"
+    case .chromium:
+        selectTab = "set active tab index of w to i"
+        // Needs Chrome > View > Developer > Allow JavaScript from Apple Events.
+        tryJavaScript = """
+                    try
+                        set jsResult to (execute t javascript "\(meetClickMicJS)")
+                    on error errMsg number errNum
+                        set jsResult to "error " & errNum & ": " & errMsg
+                    end try
+                    if jsResult is "ok" then return "ok-js"
+        """
+    case .safari:
+        selectTab = "set current tab of w to tab i of w"
+        tryJavaScript = ""
     }
     let onMatch: String
     switch action {
     case .toggle:
+        // 1) Click the mic button with JavaScript when the browser allows it.
+        // 2) Otherwise bring the tab to the front and send Cmd+D, waiting until the
+        //    browser is really frontmost (up to ~1.5 s). Never send Cmd+D to another app.
         onMatch = """
+                    set jsResult to ""
+        \(tryJavaScript)
                     \(selectTab)
                     set index of w to 1
                     activate
-                    -- Wait until the browser is really frontmost (up to ~1.5 s, longer when a
-                    -- Space switch is involved). Never send Cmd+D to another app.
                     tell application "System Events"
                         set browserProcess to first process whose bundle identifier is "\(browser)"
                         set frontmost of browserProcess to true
@@ -119,12 +142,12 @@ func meetScriptSource(browser: String, action: MeetAction) -> String {
                             if frontmost of browserProcess then exit repeat
                             delay 0.05
                         end repeat
-                        if not (frontmost of browserProcess) then return "not-frontmost"
+                        if not (frontmost of browserProcess) then return "not-frontmost|" & jsResult
                         delay 0.15
                         keystroke "d" using command down
                     end tell
                     delay 0.15
-                    return "ok"
+                    return "ok-keys|" & jsResult
         """
     case .check:
         onMatch = "            return \"ok\""
@@ -220,19 +243,30 @@ func toggleMeet() {
 
     for browser in browsers {
         guard let script = meetScript(browser: browser, action: .toggle) else { continue }
-        switch runAppleScript(script) {
-        case "ok":
-            log("Sent Cmd+D to Google Meet in \(browser).")
-            if previous?.bundleIdentifier != browser { restoreFocus(to: previous) }
+        guard let result = runAppleScript(script) else { return }  // Error already logged.
+        let parts = result.split(separator: "|", maxSplits: 1).map(String.init)
+        let status = parts.first ?? ""
+        let javaScriptNote = parts.count > 1 ? parts[1] : ""
+        switch status {
+        case "ok-js":
+            log("Toggled the Meet mic in \(browser).")
             return
-        case "not-frontmost":
-            log("\(browser) did not come to the front in time; Cmd+D skipped so it cannot reach another app.")
+        case "ok-keys", "not-frontmost":
+            if family(of: browser) == .chromium {
+                log("JavaScript route unavailable (\(javaScriptNote.isEmpty ? "unknown" : javaScriptNote)). For a reliable toggle, enable View > Developer > Allow JavaScript from Apple Events in the browser.")
+            }
+            if status == "ok-keys" {
+                log("Sent Cmd+D to Google Meet in \(browser).")
+            } else {
+                log("\(browser) did not come to the front in time; Cmd+D skipped so it cannot reach another app.")
+            }
             if previous?.bundleIdentifier != browser { restoreFocus(to: previous) }
             return
         case "no-meet-tab":
             continue
         default:
-            return  // AppleScript error, already logged with a hint.
+            log("Unexpected script result: \(result)")
+            return
         }
     }
     log("No Google Meet tab found in: \(browsers.joined(separator: ", ")).")
