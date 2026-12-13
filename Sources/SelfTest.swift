@@ -44,6 +44,12 @@ enum SelfTest {
         check(NativeHostManifest.stableExecutablePath("/Users/x/Applications/Hushbud.app/Contents/MacOS/Hushbud")
               == "/Users/x/Applications/Hushbud.app/Contents/MacOS/Hushbud", "install: other paths unchanged")
 
+        // Extension IDs.
+        check(NativeHostManifest.isExtensionID("cigjdpdhaegbgcglpafncacgooejapjg"), "extension id: store id is valid")
+        check(!NativeHostManifest.isExtensionID("not-an-id") && !NativeHostManifest.isExtensionID("cigjdpdhaegbgcglpafncacgooejapjz"),
+              "extension id: rejects malformed ids")
+        check(NativeHostManifest.extensionIDs.first == NativeHostManifest.storeExtensionID, "extension id: store id always allowed")
+
         // Several Chrome profiles.
         func report(_ inCall: Bool, at: TimeInterval = 0, since: TimeInterval = -60) -> ExtensionReport {
             ExtensionReport(inCall: inCall, muted: false, at: now.addingTimeInterval(at),

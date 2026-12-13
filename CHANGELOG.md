@@ -6,8 +6,16 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-13
+
+The Chrome extension is now on the [Chrome Web Store](https://chromewebstore.google.com/detail/cigjdpdhaegbgcglpafncacgooejapjg).
+
 ### Changed
 
+- Install the extension from the Chrome Web Store (*Add to Chrome*) instead of loading it unpacked. *Get the Chrome Extension…* in the menu and the reminder open the store page.
+- The app lets only the Chrome Web Store extension connect. Developers can allow an unpacked copy with `defaults write io.github.agustin-blanc.hushbud DevExtensionIDs -array <id>`.
+- Release zips and the Homebrew formula no longer include the extension folder.
+- Website: [agustin-blanc.github.io/hushbud](https://agustin-blanc.github.io/hushbud/).
 - Extension 0.2.2: renamed "Hushbud – Mute for Google Meet™" to follow Google's and Apple's trademark rules (Google product names only as "for …"; no Apple product names in a product name).
 
 ## [0.3.3] - 2026-12-13
@@ -90,7 +98,8 @@ Hushbud 0.2 is a redesign, after testing 0.1 on a real Mac showed that macOS rej
 - Install, launch-at-login (LaunchAgent) and uninstall scripts.
 - CI build on GitHub Actions.
 
-[Unreleased]: https://github.com/agustin-blanc/hushbud/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/agustin-blanc/hushbud/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/agustin-blanc/hushbud/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/agustin-blanc/hushbud/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/agustin-blanc/hushbud/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/agustin-blanc/hushbud/compare/v0.3.0...v0.3.1

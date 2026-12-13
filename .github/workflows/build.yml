@@ -79,7 +79,7 @@ jobs:
         run: |
           if [ -z "${HUSHBUD_SIGN_IDENTITY:-}" ]; then echo "Refusing to publish an ad hoc signed app."; exit 1; fi
           mkdir -p build/release
-          cp -R build/Hushbud.app extension build/release/
-          ditto -c -k --norsrc build/release "build/Hushbud-${TAG#v}.zip"  # Hushbud.app/ and extension/ at the top.
+          cp -R build/Hushbud.app build/release/
+          ditto -c -k --norsrc build/release "build/Hushbud-${TAG#v}.zip"  # Hushbud.app/ at the top.
           shasum -a 256 "build/Hushbud-${TAG#v}.zip"
           gh release upload "$TAG" "build/Hushbud-${TAG#v}.zip" --clobber

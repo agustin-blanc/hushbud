@@ -36,7 +36,7 @@ enum MenuBarState: Equatable {
 
 /// The menu bar icon and its menu. Main thread only.
 final class MenuBar: NSObject {
-    static let extensionURL = URL(string: "https://github.com/agustin-blanc/hushbud#2-add-the-chrome-extension")!
+    static let extensionURL = NativeHostManifest.storeURL
     static let releasesURL = URL(string: "https://github.com/agustin-blanc/hushbud/releases")!
     static let helpURL = URL(string: "https://github.com/agustin-blanc/hushbud#troubleshooting")!
 

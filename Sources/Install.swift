@@ -10,12 +10,22 @@ enum AppInfo {
 /// (and fixes the file if the app moved).
 enum NativeHostManifest {
     static let hostName = "io.github.agustin_blanc.hushbud"
-    /// Extensions allowed to connect: the Chrome Web Store build, and the unpacked
-    /// build whose ID is fixed by the "key" in extension/manifest.json.
-    static let extensionIDs = [
-        "cigjdpdhaegbgcglpafncacgooejapjg", // Chrome Web Store
-        "gagecndfnkflgmedncohmjocdfplnepj", // unpacked (development)
-    ]
+    /// The only extension allowed to connect: the Chrome Web Store build.
+    static let storeExtensionID = "cigjdpdhaegbgcglpafncacgooejapjg"
+    static let storeURL = URL(string: "https://chromewebstore.google.com/detail/\(storeExtensionID)")!
+    /// For development: extra extension IDs (an unpacked copy) to allow, set with
+    /// `defaults write io.github.agustin-blanc.hushbud DevExtensionIDs -array <id>`.
+    static let devExtensionIDsKey = "DevExtensionIDs"
+
+    static var extensionIDs: [String] {
+        let extra = UserDefaults.standard.stringArray(forKey: devExtensionIDsKey) ?? []
+        return [storeExtensionID] + extra.filter(isExtensionID).filter { $0 != storeExtensionID }
+    }
+
+    /// Chrome extension IDs are 32 letters from a to p.
+    static func isExtensionID(_ id: String) -> Bool {
+        id.count == 32 && id.allSatisfy { (Character("a")...Character("p")).contains($0) }
+    }
 
     static let chromeHostsDirectory = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/Google/Chrome/NativeMessagingHosts")

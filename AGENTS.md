@@ -17,10 +17,7 @@ Walk through these in order and confirm each one before moving on. Most failed s
 
 1. **Requirements.** macOS 14 or later, an administrator account (needed to read the system log), Google Chrome, and AirPods 3rd gen or later, any AirPods Pro, or AirPods Max.
 2. **App.** `brew install agustin-blanc/tap/hushbud`, then `open "$(brew --prefix)/opt/hushbud/Hushbud.app"`. It appears in the menu bar and asks once to open at login: answer **Open at Login**. (`brew services start hushbud` also works.)
-3. **Extension.** Until it is on the Chrome Web Store:
-   - `echo -n "$(brew --prefix)/opt/hushbud/extension" | pbcopy`
-   - In Chrome: `chrome://extensions`, turn on Developer mode, click **Load unpacked**, press `Cmd+Shift+G`, paste, click **Open**.
-   - Reload any open Meet tab.
+3. **Extension.** Install it from the Chrome Web Store: https://chromewebstore.google.com/detail/cigjdpdhaegbgcglpafncacgooejapjg (**Add to Chrome**), then reload any open Meet tab.
 4. **Check.** Join a call (for example at https://meet.new). The menu bar icon turns filled. Press the stem: Meet's mic button switches, the icon gets a slash and a Tink plays.
 
 ### Diagnosing
@@ -38,9 +35,8 @@ Then read `~/Library/Logs/Hushbud.log` (`tail -n 50`). A working setup logs, in 
 
 | Symptom | Fix |
 | --- | --- |
-| No `Chrome extension connected` | Extension not loaded or turned off. Reload it in `chrome://extensions` (remove and load again if it shows an error), reload the Meet tab. Check the app is running (menu bar icon, or `pgrep -x Hushbud`). |
+| No `Chrome extension connected` | Extension not installed or turned off. Check `chrome://extensions`, install it from the Chrome Web Store if missing, reload the Meet tab. Check the app is running (menu bar icon, or `pgrep -x Hushbud`). |
 | App still the old version after `brew upgrade` | Quit it from the menu and open it again: `pkill -x Hushbud; open "$(brew --prefix)/opt/hushbud/Hushbud.app"`. |
-| Extension stops after `brew upgrade` | Chrome stored the old version's path. Remove and load the extension again from `$(brew --prefix)/opt/hushbud/extension`. |
 | `not an administrator` | The macOS account must be an administrator. |
 | `press ignored: no Meet call` | Reload the Meet tab. |
 | Presses never show up | Run `log stream --predicate 'process == "bluetoothd" AND eventMessage CONTAINS "Software Mute"'` and press the stem. No output means macOS stopped logging it; open an issue. |
@@ -80,6 +76,6 @@ Never suggest `sudo`, disabling SIP, or granting Accessibility or Automation per
 - No macOS permission prompts by default (TCC); the only exception is the opt-in *Hide macOS Banner* (microphone). No network access (*Check for Updates…* only opens the releases page in the browser).
 - Menu bar icons are template images in `Assets/MenuBar*.png` (18 pt plus @2x), drawn from the app icon's glyph by `tools/make_menubar_icons.py` (needs numpy, opencv-python, Pillow).
 - Update `CHANGELOG.md` (Keep a Changelog) with every user-visible change. Version lives in `Info.plist` (app) and `extension/manifest.json` (extension).
-- If the extension ID changes, update `NativeHostManifest.extensionIDs` in `Sources/Install.swift`.
+- **Extension ID.** The app lets only the Chrome Web Store extension (`cigjdpdhaegbgcglpafncacgooejapjg`, `NativeHostManifest.storeExtensionID`) connect. To work on an unpacked copy of `extension/` (its `key` gives it the ID `gagecndfnkflgmedncohmjocdfplnepj`), allow it on your Mac: `defaults write io.github.agustin-blanc.hushbud DevExtensionIDs -array gagecndfnkflgmedncohmjocdfplnepj`, then restart the app. `build/hushbud-extension.zip` is the store upload (without `key`).
 - **Releases:** publishing a GitHub release makes CI build, sign with the project's self-signed certificate (secrets `HUSHBUD_SIGNING_P12`, `HUSHBUD_SIGNING_PASSWORD`; not an Apple certificate, no notarization) and attach `Hushbud-<version>.zip` (`Hushbud.app` + `extension/`). Same certificate every release, so macOS permissions (microphone) survive updates.
 - The Homebrew formula lives in [agustin-blanc/homebrew-tap](https://github.com/agustin-blanc/homebrew-tap). It installs that zip (HEAD builds from source); a release needs its `url` and `sha256` updated.

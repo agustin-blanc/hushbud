@@ -4,6 +4,8 @@
 
 Mute and unmute **Google Meet** in Chrome by pressing your **AirPods** stem (or the Digital Crown on AirPods Max), just like on iPhone. Free, local, lightweight.
 
+**Website:** [agustin-blanc.github.io/hushbud](https://agustin-blanc.github.io/hushbud/) · **Chrome extension:** [Chrome Web Store](https://chromewebstore.google.com/detail/cigjdpdhaegbgcglpafncacgooejapjg)
+
 > **Not affiliated with, endorsed by, or sponsored by Google or Apple.** Google Meet and Google Chrome are trademarks of Google LLC. AirPods and macOS are trademarks of Apple Inc.
 
 ## How it works
@@ -41,15 +43,8 @@ Homebrew installs the app as built and signed by this repository's GitHub Action
 
 ### 2. Add the Chrome extension
 
-Until it is on the Chrome Web Store, load it from the app's folder:
-
-1. Copy the folder path to the clipboard. In Terminal:
-   ```bash
-   echo -n "$(brew --prefix)/opt/hushbud/extension" | pbcopy
-   ```
-2. In Chrome, open `chrome://extensions` and turn on **Developer mode** (top right).
-3. Click **Load unpacked**. In the dialog press `Cmd+Shift+G`, paste (`Cmd+V`) and click **Open**.
-4. Reload any open Google Meet tab.
+1. Open [Hushbud on the Chrome Web Store](https://chromewebstore.google.com/detail/cigjdpdhaegbgcglpafncacgooejapjg) and click **Add to Chrome**.
+2. Reload any open Google Meet tab.
 
 ### 3. Check that it works
 
@@ -66,7 +61,7 @@ cd ~/Hushbud
 bash install.sh                 # app in ~/Applications, opens it
 ```
 
-Then do steps 2 and 3, loading the folder `~/Hushbud/extension`.
+Then do steps 2 and 3.
 
 ## Permissions
 
@@ -132,7 +127,7 @@ Check the log first: `tail -n 50 ~/Library/Logs/Hushbud.log`. A working setup sh
 - **"not an administrator".** Reading the system log needs an administrator account.
 - **"Chrome extension connected" never appears.** The extension is missing or can't reach the app.
   - Is the app running? Its icon should be in the menu bar (on a MacBook with a notch, a full menu bar can hide it). If not, open it: `open "$(brew --prefix)/opt/hushbud/Hushbud.app"`.
-  - Is the extension loaded? Open `chrome://extensions`: Hushbud must be there and turned on. If it shows an error, click **Remove** and load it again (step 2 above). Then reload the Meet tab.
+  - Is the extension installed and on? Open `chrome://extensions`: Hushbud must be there and turned on. If not, [add it from the Chrome Web Store](https://chromewebstore.google.com/detail/cigjdpdhaegbgcglpafncacgooejapjg). Then reload the Meet tab.
   - On a managed Mac, IT may block Chrome native messaging hosts.
 - **"press ignored: no Meet call".** Reload the Meet tab so the extension can see it.
 - **No presses in the log at all.** Run `log stream --predicate 'process == "bluetoothd" AND eventMessage CONTAINS "Software Mute"'` and press the stem. If no line appears, macOS no longer logs the press, so please open an issue.
