@@ -1,0 +1,49 @@
+name: Bug report
+description: Something doesn't work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. Please check [Troubleshooting](https://github.com/agustin-blanc/hushbud#troubleshooting) first.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: hushbud
+    attributes:
+      label: Hushbud version
+      description: Shown in the Hushbud menu.
+      placeholder: "0.4.1"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "macOS 26.2"
+    validations:
+      required: true
+  - type: input
+    id: airpods
+    attributes:
+      label: AirPods model
+      placeholder: "AirPods Pro 2"
+    validations:
+      required: true
+  - type: input
+    id: chrome
+    attributes:
+      label: Chrome version
+      placeholder: "143"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Optional, but it helps a lot. Right after the problem happens, run this in Terminal and paste the output:
+        `tail -n 50 ~/Library/Logs/Hushbud.log`
+      render: text

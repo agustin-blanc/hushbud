@@ -136,6 +136,10 @@ Check the log first: `tail -n 50 ~/Library/Logs/Hushbud.log`. A working setup sh
 
 See [PRIVACY.md](PRIVACY.md).
 
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build, test and send a change; questions and ideas go to [Discussions](https://github.com/agustin-blanc/hushbud/discussions).
+
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
