@@ -6,6 +6,16 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-13
+
+### Added
+
+- Other Chromium browsers: Hushbud now also registers with Arc, Brave, Microsoft Edge, Vivaldi, Chromium and Chrome Beta/Canary when they are installed, so the Chrome Web Store extension can reach it there too. Not tested yet in those browsers; reports welcome in issue #1.
+
+### Changed
+
+- The "can't reach its extension" reminder now also appears when one of those browsers is open, and names it.
+
 ## [0.4.1] - 2026-12-13
 
 ### Fixed
@@ -104,7 +114,8 @@ Hushbud 0.2 is a redesign, after testing 0.1 on a real Mac showed that macOS rej
 - Install, launch-at-login (LaunchAgent) and uninstall scripts.
 - CI build on GitHub Actions.
 
-[Unreleased]: https://github.com/agustin-blanc/hushbud/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/agustin-blanc/hushbud/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/agustin-blanc/hushbud/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/agustin-blanc/hushbud/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/agustin-blanc/hushbud/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/agustin-blanc/hushbud/compare/v0.3.2...v0.3.3

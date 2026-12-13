@@ -65,7 +65,7 @@ Never suggest `sudo`, disabling SIP, or granting Accessibility or Automation per
 | `Sources/PressWatcher.swift` | Runs and restarts `log stream`, detects press lines. |
 | `Sources/Bridge.swift` | Unix socket server the native host relays to. |
 | `Sources/NativeHost.swift` | Relay between Chrome (stdin/stdout) and the socket. |
-| `Sources/Install.swift` | Writes Chrome's native messaging host manifest, including the allowed extension IDs. |
+| `Sources/Install.swift` | Writes the native messaging host manifest (with the allowed extension IDs) for Chrome, and for each other supported Chromium browser that is installed (`Browser.all`). |
 | `extension/background.js` | Native port, tracks Meet tabs, forwards toggles. |
 | `extension/content.js` | Finds and clicks Meet's mic button, reports state. |
 

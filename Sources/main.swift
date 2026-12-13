@@ -12,7 +12,7 @@
 //  Hushbud                       menu bar app (opened by the user or at login)
 //  Hushbud chrome-extension://…  native-messaging shim, started by Chrome
 //  Hushbud --selftest            run self-tests and exit
-//  Hushbud --uninstall           remove Chrome's registration and exit
+//  Hushbud --uninstall           remove the browsers' registration and exit
 
 import AppKit
 
@@ -27,7 +27,7 @@ if arguments.contains("--selftest") {
 if arguments.contains("--uninstall") {
     NativeHostManifest.uninstall()
     LoginItem.disable()
-    print("Removed Chrome's registration for Hushbud and its open-at-login entry.")
+    print("Removed Hushbud's browser registrations and its open-at-login entry.")
     exit(0)
 }
 

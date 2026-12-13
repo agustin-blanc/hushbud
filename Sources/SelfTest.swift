@@ -50,6 +50,22 @@ enum SelfTest {
               "extension id: rejects malformed ids")
         check(NativeHostManifest.extensionIDs.first == NativeHostManifest.storeExtensionID, "extension id: store id always allowed")
 
+        // Browsers: Chrome always, others only when installed.
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("hushbud-selftest-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: root.appendingPathComponent("BraveSoftware/Brave-Browser"),
+                                                 withIntermediateDirectories: true)
+        let registered = NativeHostManifest.install(in: root)
+        let exists = { (name: String) in
+            Browser.all.first { $0.name == name }.map {
+                FileManager.default.fileExists(atPath: NativeHostManifest.manifestURL(for: $0, in: root).path)
+            } ?? false
+        }
+        check(registered == ["Chrome", "Brave"] && exists("Chrome") && exists("Brave") && !exists("Microsoft Edge"),
+              "browsers: registers Chrome and installed browsers only")
+        NativeHostManifest.uninstall(in: root)
+        check(!exists("Chrome") && !exists("Brave"), "browsers: uninstall removes every registration")
+        try? FileManager.default.removeItem(at: root)
+
         // Several Chrome profiles.
         func report(_ inCall: Bool, at: TimeInterval = 0, since: TimeInterval = -60) -> ExtensionReport {
             ExtensionReport(inCall: inCall, muted: false, at: now.addingTimeInterval(at),

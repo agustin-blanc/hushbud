@@ -22,7 +22,7 @@ They talk through Chrome's native messaging, which only lets the Hushbud extensi
 - **macOS** 14 or later. Tested on macOS 26.
 - **Administrator account** on the Mac: reading the system log needs one.
 - **AirPods:** AirPods (3rd gen and later), AirPods Pro (all generations), AirPods Max. Not AirPods 1st/2nd gen. The gesture is whatever you set for *Mute & Unmute* in your AirPods settings (a single press by default).
-- **Browser:** Google Chrome.
+- **Browser:** Google Chrome. Arc, Brave, Microsoft Edge, Vivaldi, Chromium and Chrome Beta/Canary should work too, with the same extension from the Chrome Web Store, but they are not tested yet: if you use one, please [report how it goes](https://github.com/agustin-blanc/hushbud/issues/1). In Edge, turn on *Allow extensions from other stores* first.
 
 ## Install
 

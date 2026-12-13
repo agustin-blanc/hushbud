@@ -220,8 +220,8 @@ final class MenuBar: NSObject {
     static let extensionReminderDelay: TimeInterval = 120
     static let extensionReminderOffKey = "ExtensionReminderOff"
 
-    /// Once per launch: if Chrome is open but no extension has connected for two
-    /// minutes, says so and offers the install page. The extension reconnects
+    /// Once per launch: if a supported browser is open but no extension has
+    /// connected for two minutes, says so and offers the install page. The extension reconnects
     /// within 30 s, so two minutes means it's missing or turned off.
     private func scheduleExtensionReminder() {
         guard !UserDefaults.standard.bool(forKey: Self.extensionReminderOffKey) else { return }
@@ -238,15 +238,15 @@ final class MenuBar: NSObject {
             reminderTimer = nil
             return
         }
-        // Chrome closed: nothing to say yet; check again later.
-        guard !NSRunningApplication.runningApplications(withBundleIdentifier: "com.google.Chrome").isEmpty else { return }
+        // No supported browser open: nothing to say yet; check again later.
+        guard let browser = Browser.running else { return }
         reminderTimer?.invalidate()
         reminderTimer = nil
-        log("Chrome is open but its extension hasn't connected; reminding the user.")
+        log("\(browser.name) is open but the extension hasn't connected; reminding the user.")
 
         let alert = NSAlert()
-        alert.messageText = "Hushbud can't reach its Chrome extension"
-        alert.informativeText = "Chrome is open, but the Hushbud extension isn't connected, so your AirPods can't mute Google Meet. Add the extension in Chrome, or turn it on in chrome://extensions."
+        alert.messageText = "Hushbud can't reach its browser extension"
+        alert.informativeText = "\(browser.name) is open, but the Hushbud extension isn't connected, so your AirPods can't mute Google Meet. Add the extension from the Chrome Web Store, or turn it on in your browser's extensions page."
         alert.addButton(withTitle: "Get the Extension")
         alert.addButton(withTitle: "Later")
         alert.addButton(withTitle: "Don't Remind Me")
