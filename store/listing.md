@@ -12,7 +12,7 @@ The store takes the name and summary from `extension/manifest.json`: **Hushbud â
 
 ## Store listing tab
 
-- **Category:** Productivity (Communication, if offered)
+- **Category:** Communication
 - **Language:** English
 - **Icon:** `extension/icons/icon128.png`
 - **Screenshot (1280Ã—800):** `store/screenshot-1280x800.png`
