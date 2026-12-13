@@ -31,6 +31,14 @@ final class BannerGuard {
     /// After a failed start, don't retry the same mic for a while (no log spam).
     private var failed: (device: AudioDeviceID, at: Date)?
     static let retryDelay: TimeInterval = 30
+    /// Checks in a row that found no other app on the mic. Closing waits for two
+    /// (about 4 s), so an app letting go for a moment doesn't open a gap.
+    private var misses = 0
+    static let closeAfterMisses = 2
+    /// macOS stops an engine when the audio setup changes; restart right away
+    /// instead of at the next check, but at most once a second.
+    private var configObserver: NSObjectProtocol?
+    private var lastQuickRestart = Date.distantPast
 
     func update(inCall: Bool) {
         guard inCall != self.inCall else { return }
@@ -54,9 +62,21 @@ final class BannerGuard {
     }
 
     private func reconcile() {
-        let target = Self.isOn && inCall && Self.hasPermission ? AudioDevices.bluetoothInputInUseByOthers() : nil
-        if let engine, target == device, engine.isRunning { return }
-        stop()
+        let allowed = Self.isOn && inCall && Self.hasPermission
+        let target = allowed ? AudioDevices.bluetoothInputInUseByOthers() : nil
+        if let engine, engine.isRunning {
+            if target == device {
+                misses = 0
+                return
+            }
+            if allowed, target == nil {
+                misses += 1
+                if misses < Self.closeAfterMisses { return }
+            }
+        }
+        misses = 0
+        stop(reason: !allowed ? (inCall ? "turned off" : "call ended")
+                     : target == nil ? "no other app on the AirPods mic" : "audio setup changed")
         guard let target else { return }
         if let failed, failed.device == target, Date().timeIntervalSince(failed.at) < Self.retryDelay { return }
         if start(on: target) {
@@ -91,17 +111,26 @@ final class BannerGuard {
         }
         self.engine = engine
         self.device = device
+        configObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { [weak self] _ in
+            guard let self, Date().timeIntervalSince(self.lastQuickRestart) > 1 else { return }
+            self.lastQuickRestart = Date()
+            self.reconcile()
+        }
         log("Banner guard: listening to the AirPods mic (audio discarded), so macOS skips its banner.")
         return true
     }
 
-    private func stop() {
+    private func stop(reason: String) {
         guard let engine else { return }
+        if let configObserver { NotificationCenter.default.removeObserver(configObserver) }
+        configObserver = nil
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         self.engine = nil
         device = 0
-        log("Banner guard: AirPods mic closed.")
+        log("Banner guard: AirPods mic closed (\(reason)).")
     }
 
     /// The handler is what makes macOS treat Hushbud as handling the gesture. macOS

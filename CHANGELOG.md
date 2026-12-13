@@ -16,6 +16,7 @@ The Chrome extension is now on the [Chrome Web Store](https://chromewebstore.goo
 - The app lets only the Chrome Web Store extension connect. Developers can allow an unpacked copy with `defaults write io.github.agustin-blanc.hushbud DevExtensionIDs -array <id>`.
 - Release zips and the Homebrew formula no longer include the extension folder.
 - Website: [agustin-blanc.github.io/hushbud](https://agustin-blanc.github.io/hushbud/).
+- *Hide macOS Banner* holds the AirPods mic steadier: it reopens it right away when macOS resets audio, and waits a few seconds before closing it when Meet lets go for a moment. Before, the banner could still show in the first seconds after turning the option on.
 - Extension 0.2.2: renamed "Hushbud – Mute for Google Meet™" to follow Google's and Apple's trademark rules (Google product names only as "for …"; no Apple product names in a product name).
 
 ## [0.3.3] - 2026-12-13
