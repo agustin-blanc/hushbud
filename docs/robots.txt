@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://agustin-blanc.github.io/hushbud/sitemap.xml
