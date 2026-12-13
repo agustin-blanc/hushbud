@@ -49,7 +49,7 @@ Then read `~/Library/Logs/Hushbud.log` (`tail -n 50`). A working setup logs, in 
 
 Simulate a press without AirPods during a call: `pkill -USR1 -x Hushbud`.
 
-Never suggest `sudo`, disabling SIP, or granting Accessibility or Automation permissions: Hushbud needs none of them. Microphone permission is only for the optional *Hide macOS Banner* setting (hides macOS's "Cannot Control Mic with AirPods" banner); suggest it only if the user wants that, and mention macOS may ask again after each update.
+Never suggest `sudo`, disabling SIP, or granting Accessibility or Automation permissions: Hushbud needs none of them. Microphone permission is only for the optional *Hide macOS Banner* setting (hides macOS's "Cannot Control Mic with AirPods" banner); suggest it only if the user wants that. Homebrew releases are signed with the project's certificate, so macOS keeps the permission across updates; a copy built locally (ad hoc signed) is asked again after each build.
 
 ## Working on the code
 

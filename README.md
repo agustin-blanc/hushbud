@@ -10,7 +10,7 @@ Mute and unmute **Google Meet** in Chrome by pressing your **AirPods** stem (or 
 
 On macOS, pressing the stem during a Meet call only plays a "rejected" chime: macOS does not hand the AirPods mute gesture to browsers, and on recent versions not to any third-party app either. It still records each press in the system log. Hushbud has two parts:
 
-- **Hushbud app** (native Swift, about 1 MB, lives in the menu bar). During a Meet call it follows the system log for AirPods presses and asks the extension to toggle the mic. It then plays macOS's Tink sound: as is when unmuted, one octave lower when muted.
+- **Hushbud app** (native Swift, under 1 MB, lives in the menu bar). During a Meet call it follows the system log for AirPods presses and asks the extension to toggle the mic. It then plays macOS's Tink sound: as is when unmuted, one octave lower when muted.
 - **Hushbud Chrome extension.** It clicks Meet's own mic button, so Meet always shows the real state, and tells the app whether a call is on and whether you're muted. Your windows don't move and the keyboard focus doesn't matter.
 
 They talk through Chrome's native messaging, which only lets the Hushbud extension reach the app. No network ports are opened.
@@ -93,7 +93,7 @@ Its menu turns the confirmation sounds, *Open at Login* and *Hide macOS Banner* 
 
 On each press macOS plays a short "rejected" chime and shows a *Cannot Control Mic with AirPods* banner, because Chrome doesn't handle the AirPods mute gesture. Hushbud can't stop the chime, but it can hide the banner: turn on **Hide macOS Banner** in its menu (macOS 14.2 or later).
 
-How it works: macOS skips the banner when another app that handles the gesture is also using the mic. So during a Meet call, if Meet is already using your AirPods mic, Hushbud opens that same mic too and throws the audio away. It never opens a mic that Meet isn't using, so your AirPods' sound quality doesn't change. It needs microphone permission. Releases are signed with the project's own certificate, so macOS keeps the permission across updates (apps you build yourself are signed ad hoc, and macOS asks again after each build). Hushbud then appears in the list of apps using the microphone during calls.
+How it works: macOS skips the banner when another app that handles the gesture is also using the mic. So during a Meet call, if Meet is already using your AirPods mic, Hushbud opens that same mic too and throws the audio away. It never opens a mic that Meet isn't using, so your AirPods' sound quality doesn't change. It needs microphone permission, and during calls Hushbud appears in the list of apps using the microphone. Releases are signed with the project's own certificate, so macOS keeps the permission across updates (apps you build yourself are signed ad hoc, and macOS asks again after each build).
 
 Live log: `tail -f ~/Library/Logs/Hushbud.log`
 
