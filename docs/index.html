@@ -128,7 +128,7 @@ pre,.scroll{overflow-x:auto}code{font:15px/1.5 ui-monospace,"SF Mono",Menlo,mono
 <section class="band problem" aria-labelledby="problem-title">
   <div class="wrap">
     <div>
-      <h2 id="problem-title">On a Mac, the press goes nowhere</h2>
+      <h2 id="problem-title">Why pressing your AirPods doesn&rsquo;t mute Google Meet on a Mac</h2>
       <p>On iPhone, pressing your AirPods stem mutes the call. On a Mac, Google Meet in Chrome never gets the press: macOS plays a short &ldquo;no&rdquo; sound and shows a banner instead. Zoom and Microsoft Teams handle the press themselves; Meet in a browser can&rsquo;t.</p>
       <p>Hushbud notices the press and clicks Meet&rsquo;s own mic button for you, wherever the Meet tab is.</p>
     </div>
@@ -229,7 +229,16 @@ open "$(brew --prefix)/opt/hushbud/Hushbud.app"</code></pre></div>
 <section class="band faq" id="faq" style="background:var(--panel)" aria-labelledby="faq-title">
   <div class="wrap">
     <h2 id="faq-title">Questions</h2>
-    <div id="faqs"></div>
+    <div id="faqs">
+      <details><summary>Why doesn't pressing my AirPods mute Google Meet on my Mac?</summary><p>On a Mac, the AirPods press only reaches apps built to take it, like Zoom and Microsoft Teams. Google Meet runs inside Chrome, which doesn't take it, so macOS shows &ldquo;Cannot Control Mic&rdquo; instead. Hushbud catches the press and mutes or unmutes Meet for you.</p></details>
+      <details><summary>Does Hushbud listen to me or record anything?</summary><p>No. By default it never touches the microphone. If you turn on “Hide macOS Banner”, it opens the AirPods mic that Meet is already using, only during a call, and throws the audio away. Nothing is stored or sent.</p></details>
+      <details><summary>Why does it need an administrator account?</summary><p>macOS writes each AirPods press to the system log, and reading the system log needs an administrator account. Hushbud reads only those press lines, only during a call.</p></details>
+      <details><summary>Does it work with Zoom or Microsoft Teams?</summary><p>You don't need it there: Zoom and Teams already handle the AirPods press on Mac. Hushbud is for Google Meet.</p></details>
+      <details><summary>Does it work in Safari, Arc or Firefox?</summary><p>Not yet. Hushbud works with Google Chrome.</p></details>
+      <details><summary>Why do I still hear a sound from macOS?</summary><p>macOS plays its own short sound when an app can't take the press, and Hushbud can't turn that off. Hushbud adds its own tone a moment later: lower when you're muted, normal when you're live.</p></details>
+      <details><summary>How do I update or uninstall it?</summary><p>Homebrew updates it with <code>brew upgrade hushbud</code>. To remove it, follow the <a href="https://github.com/agustin-blanc/hushbud#uninstall">uninstall steps</a>.</p></details>
+      <details><summary>What does it cost?</summary><p>Nothing. Hushbud is free and open source under the MIT license.</p></details>
+    </div>
   </div>
 </section>
 
@@ -302,16 +311,6 @@ $("compare").innerHTML = `<thead><tr>${cols.map(c => `<th scope="col">${c}</th>`
   rows.map(r => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map((c, i) => `<td data-l="${cols[i + 1]}">${c}</td>`).join("")}</tr>`).join("") + "</tbody>";
 
 /* FAQ */
-const faqs = [
-  ["Does Hushbud listen to me or record anything?", "No. By default it never touches the microphone. If you turn on “Hide macOS Banner”, it opens the AirPods mic that Meet is already using, only during a call, and throws the audio away. Nothing is stored or sent."],
-  ["Why does it need an administrator account?", "macOS writes each AirPods press to the system log, and reading the system log needs an administrator account. Hushbud reads only those press lines, only during a call."],
-  ["Does it work with Zoom or Microsoft Teams?", "You don't need it there: Zoom and Teams already handle the AirPods press on Mac. Hushbud is for Google Meet."],
-  ["Does it work in Safari, Arc or Firefox?", "Not yet. Hushbud works with Google Chrome."],
-  ["Why do I still hear a sound from macOS?", "macOS plays its own short sound when an app can't take the press, and Hushbud can't turn that off. Hushbud adds its own tone a moment later: lower when you're muted, normal when you're live."],
-  ["How do I update or uninstall it?", "Homebrew updates it with <code>brew upgrade hushbud</code>. To remove it, follow the <a href=\"https://github.com/agustin-blanc/hushbud#uninstall\">uninstall steps</a>."],
-  ["What does it cost?", "Nothing. Hushbud is free and open source under the MIT license."],
-];
-$("faqs").innerHTML = faqs.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
 
 /* Copy buttons */
 for (const b of document.querySelectorAll(".copy")) {
