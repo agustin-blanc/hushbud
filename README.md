@@ -138,6 +138,8 @@ See [PRIVACY.md](PRIVACY.md).
 
 ## Contributing
 
+If Hushbud saves you a click, a ⭐ on GitHub helps other people find it.
+
 Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build, test and send a change; questions and ideas go to [Discussions](https://github.com/agustin-blanc/hushbud/discussions).
 
 ## Changelog
