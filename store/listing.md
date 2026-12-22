@@ -17,7 +17,7 @@ The store takes the name and summary from `extension/manifest.json`: **Hushbud �
 - **Icon:** `extension/icons/icon128.png`
 - **Screenshot (1280×800):** `store/screenshot-1280x800.png`
 - **Small promo tile (440×280):** `store/promo-440x280.png`
-- **Homepage URL:** https://github.com/agustin-blanc/hushbud
+- **Homepage URL:** https://agustin-blanc.github.io/hushbud/
 - **Support URL:** https://github.com/agustin-blanc/hushbud/issues
 
 **Summary** (max. 132 characters):
@@ -28,7 +28,7 @@ The store takes the name and summary from `extension/manifest.json`: **Hushbud �
 
 > Press your AirPods stem to mute or unmute yourself in Google Meet on a Mac, just like on iPhone.
 >
-> On macOS, pressing the AirPods stem doesn't control Google Meet. Hushbud fixes that. This extension works together with the free, open-source Hushbud Mac app:
+> On macOS, pressing the AirPods stem doesn't control Google Meet: your Mac shows "Cannot Control Mic with AirPods" and your mic stays on. Hushbud fixes that. This extension works together with the free, open-source Hushbud Mac app:
 >
 > • The Mac app notices the AirPods press during a Meet call.
 > • The extension presses Meet's own microphone button, so Meet always shows your real state. Your windows don't move.
