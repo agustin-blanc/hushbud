@@ -1,8 +1,10 @@
-# Hushbud
+# Hushbud: mute Google Meet with your AirPods on Mac
 
 ![Hushbud: mute Google Meet with your AirPods](store/social-preview-1280x640.png)
 
-Mute and unmute **Google Meet** in Chrome by pressing your **AirPods** stem (or the Digital Crown on AirPods Max), just like on iPhone. Free, local, lightweight.
+Mute and unmute **Google Meet** in Chrome by pressing your **AirPods** stem (or the Digital Crown on AirPods Max), just like on iPhone. A free, open-source macOS menu bar app plus a Chrome extension.
+
+If your Mac says **“Cannot Control Mic with AirPods”** when you press the stem in Google Meet, this is the fix. [Why it happens](https://agustin-blanc.github.io/hushbud/cannot-control-mic/).
 
 **Website:** [agustin-blanc.github.io/hushbud](https://agustin-blanc.github.io/hushbud/) · **Chrome extension:** [Chrome Web Store](https://chromewebstore.google.com/detail/cigjdpdhaegbgcglpafncacgooejapjg)
 
@@ -135,6 +137,10 @@ Check the log first: `tail -n 50 ~/Library/Logs/Hushbud.log`. A working setup sh
 ## Privacy policy
 
 See [PRIVACY.md](PRIVACY.md).
+
+## Alternatives
+
+Hushbud only does Google Meet. To mute your Mac's microphone in every app, look at Mic Drop, Mutify or Muffle. MeetPods, AirPods Meet Mute and PinchMute also bring the AirPods press to Google Meet. The website has a [comparison](https://agustin-blanc.github.io/hushbud/#compare-title) with prices and permissions.
 
 ## Contributing
 
