@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>“Cannot Control Mic with AirPods” in Google Meet: why and how to fix it</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Your Mac says “Cannot Control Mic with AirPods” when you press the stem in Google Meet? Here is why it happens in Chrome and the ways to fix it.">
+<link rel="canonical" href="https://agustin-blanc.github.io/hushbud/cannot-control-mic/">
+<link rel="icon" href="../assets/favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:title" content="“Cannot Control Mic with AirPods” in Google Meet: why and how to fix it">
+<meta property="og:description" content="Why your Mac shows the banner when you press your AirPods in Google Meet, and the ways to fix it.">
+<meta property="og:url" content="https://agustin-blanc.github.io/hushbud/cannot-control-mic/">
+<meta property="og:image" content="https://agustin-blanc.github.io/hushbud/assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f2ff,#150f24);--ink:light-dark(#1c1330,#f1ecff);--soft:light-dark(#6b6780,#a9a3bf);--line:light-dark(#ddd6f3,#2e2645);--panel:light-dark(#fff,#1f1733);--violet:light-dark(#6e32ff,#a98bff)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+nav{background:#1c1330;padding:0 max(2vw,16px);min-height:44px;display:flex;align-items:center;gap:20px;font-size:15px}
+nav a{color:#fff;text-decoration:none}nav a:first-child{display:flex;align-items:center;gap:8px;font-weight:700}
+main{max-width:720px;margin-inline:auto;padding:clamp(40px,7vw,80px) 20px}
+h1,h2,h3{line-height:1.15;letter-spacing:-.02em}
+h1{font-size:clamp(32px,6vw,48px);margin:0 0 .6em}h2{font-size:28px;margin:2em 0 .5em}h3{font-size:20px;margin:1.6em 0 .3em}
+a{color:var(--violet)}li{margin-bottom:.4em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;overflow-x:auto}
+code{font:15px/1.5 ui-monospace,"SF Mono",Menlo,monospace}
+.answer{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 22px}.answer p{margin:0}
+.note,footer{color:var(--soft);font-size:15px}
+footer{border-top:1px solid var(--line);margin-top:56px;padding-top:20px}
+:focus-visible{outline:3px solid #ff40a0;outline-offset:3px}
+</style>
+</head>
+<body>
+<nav aria-label="Site"><a href="../"><img src="../assets/icon-512.png" alt="" width="22" height="22">Hushbud</a><a href="https://github.com/agustin-blanc/hushbud">GitHub</a></nav>
+<main>
+<h1>“Cannot Control Mic with AirPods” in Google Meet: why it happens and how to fix it</h1>
+<div class="answer"><p><strong>Short answer:</strong> your AirPods are fine. On a Mac, the press only reaches apps built to take it. Google Meet runs in your browser, which doesn’t take it, so macOS plays a short sound, shows the banner and leaves your mic on. To make the press work in Meet you need a small helper app, such as <a href="../">Hushbud</a>, which is free and which I make.</p></div>
+
+<h2>Why your Mac shows this banner</h2>
+<p>Since macOS 14 Sonoma, pressing the stem of your AirPods (or the Digital Crown on AirPods Max) can mute you during a call. macOS offers the press to the app that is using your microphone. If that app doesn’t handle it, you see “Cannot Control Mic with AirPods” and nothing is muted.</p>
+<p>Zoom and Microsoft Teams have Mac apps that handle the press. Google Meet has no Mac app of its own: it is a web page in Chrome, and the press never gets to the page.</p>
+<p><strong>Check Meet’s mic button after you see the banner.</strong> Other people can still hear you.</p>
+
+<h2>What doesn’t fix it</h2>
+<ul>
+<li><strong>Resetting or pairing your AirPods again.</strong> The press already reaches your Mac. That is why the banner appears.</li>
+<li><strong>Swapping the press settings.</strong> System Settings lets you choose which press mutes and which one ends the call, but Meet gets neither.</li>
+<li><strong>Meet’s own call control setting.</strong> Google says it supports Bluetooth devices <a href="https://support.google.com/meet/answer/12562325?hl=en">only on ChromeOS</a>.</li>
+</ul>
+
+<h2>How to fix it</h2>
+<h3>1. Make the AirPods press work in Meet</h3>
+<p>Hushbud notices the press and clicks Meet’s own mic button, so everyone in the call sees that you’re muted. It is free, open source and records nothing. You need macOS 14 or later, Google Chrome and an administrator account.</p>
+<ol>
+<li>Install the Mac app with <a href="https://brew.sh">Homebrew</a>, in Terminal:
+<pre><code>brew install agustin-blanc/tap/hushbud
+open "$(brew --prefix)/opt/hushbud/Hushbud.app"</code></pre></li>
+<li>Add the <a href="https://chromewebstore.google.com/detail/cigjdpdhaegbgcglpafncacgooejapjg">Hushbud extension</a> to Chrome and reload any open Meet tab.</li>
+<li>Join a call and press your AirPods. Meet’s mic button switches.</li>
+</ol>
+<p>macOS still plays its own short sound, because no app can turn that off. The banner can be hidden: turn on <strong>Hide macOS Banner</strong> in Hushbud’s menu (macOS 14.2 or later, asks for microphone access).</p>
+
+<h3>2. Use the keyboard</h3>
+<p>With the Meet tab in front, press <strong>Command-D</strong> to mute or unmute. There is nothing to install, but it doesn’t work from another tab or app.</p>
+
+<h3>3. Mute the whole microphone instead</h3>
+<p>If you want one button for every app, not just Meet, Mic Drop, Mutify and Muffle mute your Mac’s microphone itself. See the <a href="../#compare-title">comparison</a>.</p>
+
+<h2>If you see it in Zoom</h2>
+<p>That is a different problem, since Zoom does handle the press. Zoom’s community team says to <a href="https://community.zoom.com/meetings-2/zoom-error-message-cannot-control-mic-with-airpods-pro-16145">update to version 6.4.0 or later</a>.</p>
+
+<footer>
+<p>Hushbud is not affiliated with, endorsed by, or sponsored by Google or Apple. Google Meet and Google Chrome are trademarks of Google LLC. AirPods and macOS are trademarks of Apple Inc.</p>
+<p>Updated December 2026. Something wrong or missing? <a href="https://github.com/agustin-blanc/hushbud/issues/new/choose">Open an issue</a>.</p>
+</footer>
+</main>
+</body>
+</html>
