@@ -199,7 +199,16 @@ open "$(brew --prefix)/opt/hushbud/Hushbud.app"</code></pre></div>
 <section class="band" style="background:var(--panel)" aria-labelledby="gets-title">
   <div class="wrap">
     <h2 id="gets-title">Made to be forgotten about</h2>
-    <dl class="gets" id="gets"></dl>
+    <dl class="gets">
+      <div><dt>Meet&rsquo;s own button</dt><dd>Hushbud presses Meet&rsquo;s mic button, so everyone in the call sees you&rsquo;re muted.</dd></div>
+      <div><dt>Free, no catch</dt><dd>No subscription, no Pro version. Open source under the MIT license.</dd></div>
+      <div><dt>Private by design</dt><dd>No recording, no internet, no analytics. No permissions by default.</dd></div>
+      <div><dt>Stays out of your way</dt><dd>Works with Meet in another tab or window. Nothing jumps to the front.</dd></div>
+      <div><dt>Always know where you stand</dt><dd>The menu bar icon shows no call, live or muted, and a short tone confirms each press. You can turn the tone off.</dd></div>
+      <div><dt>Set it and forget it</dt><dd>Opens at login, weighs under 1 MB and keeps its settings when it updates.</dd></div>
+      <div><dt>Hide the macOS banner</dt><dd>Optional: stops the “Cannot Control Mic” banner macOS shows on each press.</dd></div>
+      <div><dt>Work and personal profiles</dt><dd>Use Chrome with several profiles? The press goes to the one in the call.</dd></div>
+    </dl>
   </div>
 </section>
 
@@ -215,9 +224,21 @@ open "$(brew --prefix)/opt/hushbud/Hushbud.app"</code></pre></div>
 <section class="band" aria-labelledby="compare-title">
   <div class="wrap">
     <h2 id="compare-title">Hushbud and the alternatives</h2>
-    <p style="max-width:44em">Hushbud does one thing: the AirPods press, for Google Meet. If you want one mute button for every app, Mic Drop and Mutify do that well.</p>
-    <div class="scroll"><table class="compare" id="compare"></table></div>
-    <p class="note">Checked in December 2026 on each product&rsquo;s own page: <a href="https://apps.apple.com/us/app/mic-drop/id1489816366">Mic Drop</a>, <a href="https://apps.apple.com/us/app/id1510206330">Mutify</a>, <a href="https://github.com/vinimlo/meetpods">MeetPods</a>, <a href="https://chromewebstore.google.com/detail/meetmute-mute-control-for/jogneopkjiibhdappecehdkghdkpeaep">MeetMute</a>. Zoom and Microsoft Teams handle the AirPods press on Mac by themselves.</p>
+    <p style="max-width:44em">Hushbud does one thing: the AirPods press, for Google Meet. If you want one mute button for every app, Mic Drop, Mutify and Muffle do that well.</p>
+    <div class="scroll"><table class="compare">
+      <thead><tr><td></td><th scope="col">Price</th><th scope="col">AirPods press</th><th scope="col">What it mutes</th><th scope="col">Works with</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Hushbud</th><td data-l="Price">Free, open source</td><td data-l="AirPods press">Yes, with an administrator account</td><td data-l="What it mutes">Meet&rsquo;s own button</td><td data-l="Works with">Google Meet</td></tr>
+        <tr><th scope="row">MeetPods</th><td data-l="Price">Free, open source</td><td data-l="AirPods press">Yes, with Microphone and Accessibility access</td><td data-l="What it mutes">Meet&rsquo;s own button</td><td data-l="Works with">Google Meet</td></tr>
+        <tr><th scope="row">AirPods Meet Mute</th><td data-l="Price">Free, open source</td><td data-l="AirPods press">Yes, with Microphone and Automation access</td><td data-l="What it mutes">Meet&rsquo;s own button; in other apps, your Mac&rsquo;s microphone</td><td data-l="Works with">Google Meet in Chrome or Vivaldi, and other call apps</td></tr>
+        <tr><th scope="row">PinchMute</th><td data-l="Price">US$2.99 a month after a 24-hour trial</td><td data-l="AirPods press">Yes, with Microphone and Accessibility access</td><td data-l="What it mutes">Meet&rsquo;s own button</td><td data-l="Works with">Google Meet</td></tr>
+        <tr><th scope="row">Muffle</th><td data-l="Price">One-time payment after a 3-day trial</td><td data-l="AirPods press">Yes, with Microphone access</td><td data-l="What it mutes">Your Mac&rsquo;s microphone</td><td data-l="Works with">Any app</td></tr>
+        <tr><th scope="row">Mic Drop</th><td data-l="Price">Free; the AirPods press is a paid upgrade</td><td data-l="AirPods press">Yes</td><td data-l="What it mutes">Your Mac&rsquo;s microphone, with a Meet sync extension</td><td data-l="Works with">Any app</td></tr>
+        <tr><th scope="row">Mutify</th><td data-l="Price">US$9.99</td><td data-l="AirPods press">Yes</td><td data-l="What it mutes">Your Mac&rsquo;s microphone</td><td data-l="Works with">Any app</td></tr>
+        <tr><th scope="row">MeetMute and other Meet extensions</th><td data-l="Price">Free</td><td data-l="AirPods press">No, keyboard shortcuts</td><td data-l="What it mutes">Meet&rsquo;s own button</td><td data-l="Works with">Google Meet</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Checked in December 2026 on each product&rsquo;s own page: <a href="https://apps.apple.com/us/app/mic-drop/id1489816366">Mic Drop</a>, <a href="https://apps.apple.com/us/app/id1510206330">Mutify</a>, <a href="https://github.com/vinimlo/meetpods">MeetPods</a>, <a href="https://github.com/joelmgallant/airpods-meet-mute">AirPods Meet Mute</a>, <a href="https://pinchmute.com/">PinchMute</a>, <a href="https://muffle.spendryapp.com/">Muffle</a>, <a href="https://chromewebstore.google.com/detail/meetmute-mute-control-for/jogneopkjiibhdappecehdkghdkpeaep">MeetMute</a>. Zoom and Microsoft Teams handle the AirPods press on Mac by themselves.</p>
   </div>
 </section>
 
@@ -287,33 +308,6 @@ footer a{color:#d6cff0}footer p{margin:0;max-width:60em}
 <script>
 {
 const $ = id => document.getElementById(id);
-
-/* What you get */
-const gets = [
-  ["Meet's own button", "Hushbud presses Meet's mic button, so everyone in the call sees you're muted."],
-  ["Free, no catch", "No subscription, no Pro version. Open source under the MIT license."],
-  ["Private by design", "No recording, no internet, no analytics. No permissions by default."],
-  ["Stays out of your way", "Works with Meet in another tab or window. Nothing jumps to the front."],
-  ["Always know where you stand", "The menu bar icon shows no call, live or muted, and a short tone confirms each press. You can turn the tone off."],
-  ["Set it and forget it", "Opens at login, weighs under 1 MB and keeps its settings when it updates."],
-  ["Hide the macOS banner", "Optional: stops the “Cannot Control Mic” banner macOS shows on each press."],
-  ["Work and personal profiles", "Use Chrome with several profiles? The press goes to the one in the call."],
-];
-$("gets").innerHTML = gets.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
-
-/* Comparison */
-const cols = ["", "Price", "AirPods press", "What it mutes", "Works with"];
-const rows = [
-  ["Hushbud", "Free, open source", "Yes", "Meet's own button", "Google Meet"],
-  ["Mic Drop", "Free; the AirPods press is a paid upgrade", "Yes", "Your Mac's microphone, with a Meet sync extension", "Any app"],
-  ["Mutify", "US$9.99", "Yes", "Your Mac's microphone", "Any app"],
-  ["MeetPods", "Free, open source", "Yes, with Microphone and Accessibility access", "Meet's own button", "Google Meet"],
-  ["MeetMute and other Meet extensions", "Free", "No, keyboard shortcuts", "Meet's own button", "Google Meet"],
-];
-$("compare").innerHTML = `<thead><tr>${cols.map(c => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>` +
-  rows.map(r => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map((c, i) => `<td data-l="${cols[i + 1]}">${c}</td>`).join("")}</tr>`).join("") + "</tbody>";
-
-/* FAQ */
 
 /* Copy buttons */
 for (const b of document.querySelectorAll(".copy")) {
