@@ -1,9 +1,18 @@
 name: Build
 
+# Skipped when only the website or the docs change: they aren't part of the app.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'store/**'
+      - '**.md'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'store/**'
+      - '**.md'
   release:
     types: [published]
 
